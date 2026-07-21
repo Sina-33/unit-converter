@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sina Mohammadi — Renewable Energy · CFD · AI</title>
+<meta name="description" content="Sina Mohammadi — Mechanical engineering researcher focused on renewable energy, CFD, AI, optimization and data-driven models.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌱%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ambient sky -->
+<div class="sky">
+  <div class="sky-layer" id="skyA"></div>
+  <div class="sky-layer" id="skyB"></div>
+  <div class="sun" id="sun"></div>
+  <canvas id="particles"></canvas>
+  <div class="grain"></div>
+  <div class="vignette"></div>
+</div>
+
+<!-- fixed chrome -->
+<header class="chrome">
+  <div class="brand">Sina&nbsp;Mohammadi</div>
+  <a class="chrome-cta" href="mailto:sina.engr@gmail.com">Get in touch</a>
+</header>
+
+<div class="progress-top"><span id="progressBar"></span></div>
+
+<nav class="rail" id="rail" aria-label="Sections"></nav>
+
+<div class="scroll-hint" id="scrollHint">
+  <span class="mouse"><span class="wheel"></span></span>
+  <span>Scroll to travel forward</span>
+</div>
+
+<!-- 3D stage -->
+<main class="stage">
+  <div class="world" id="world">
+
+    <!-- 0 · HERO -->
+    <section class="scene scene-hero" data-title="Welcome">
+      <div class="hero-art" aria-hidden="true">
+        <svg viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice">
+          <defs>
+            <linearGradient id="hillA" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#274a3d"/><stop offset="1" stop-color="#16302a"/>
+            </linearGradient>
+            <linearGradient id="hillB" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#1b3a33"/><stop offset="1" stop-color="#0e211f"/>
+            </linearGradient>
+          </defs>
+          <path fill="url(#hillA)" opacity=".85" d="M0 520 Q180 430 380 480 T760 470 T1200 500 V640 H0 Z"/>
+          <path fill="url(#hillB)" d="M0 570 Q260 500 520 545 T1200 555 V640 H0 Z"/>
+          <g class="turbine t-far" transform="translate(300,470) scale(.55)">
+            <rect x="-5" y="0" width="10" height="150" rx="5" fill="#12241f"/>
+            <g class="blades"><g>
+              <path d="M0 0 L8 -118 Q0 -132 -8 -118 Z" fill="#183028"/>
+              <path d="M0 0 L8 -118 Q0 -132 -8 -118 Z" fill="#183028" transform="rotate(120)"/>
+              <path d="M0 0 L8 -118 Q0 -132 -8 -118 Z" fill="#183028" transform="rotate(240)"/>
+              <circle r="11" fill="#12241f"/>
+            </g></g>
+          </g>
+          <g class="turbine t-mid" transform="translate(880,455) scale(.75)">
+            <rect x="-5" y="0" width="10" height="150" rx="5" fill="#10201c"/>
+            <g class="blades slow"><g>
+              <path d="M0 0 L8 -118 Q0 -132 -8 -118 Z" fill="#152b24"/>
+              <path d="M0 0 L8 -118 Q0 -132 -8 -118 Z" fill="#152b24" transform="rotate(120)"/>
+              <path d="M0 0 L8 -118 Q0 -132 -8 -118 Z" fill="#152b24" transform="rotate(240)"/>
+              <circle r="11" fill="#10201c"/>
+            </g></g>
+          </g>
+          <g class="turbine t-near" transform="translate(600,430)">
+            <rect x="-6" y="0" width="12" height="185" rx="6" fill="#0d1c18"/>
+            <g class="blades"><g>
+              <path d="M0 0 L9 -140 Q0 -156 -9 -140 Z" fill="#122620"/>
+              <path d="M0 0 L9 -140 Q0 -156 -9 -140 Z" fill="#122620" transform="rotate(120)"/>
+              <path d="M0 0 L9 -140 Q0 -156 -9 -140 Z" fill="#122620" transform="rotate(240)"/>
+              <circle r="13" fill="#0d1c18"/>
+            </g></g>
+          </g>
+        </svg>
+      </div>
+      <div class="content hero-content">
+        <p class="eyebrow" data-r>Mechanical Engineering · Energy Conversion</p>
+        <h1 data-r>Sina Mohammadi</h1>
+        <p class="lede" data-r>Researcher in <em>renewable energy</em>, CFD, artificial intelligence,<br class="bp"> optimization and data-driven modeling.</p>
+        <p class="hero-tags" data-r><span>Wind</span><span>Solar</span><span>CFD</span><span>AI</span><span>Digital&nbsp;Twins</span></p>
+      </div>
+    </section>
+
+    <!-- 1 · MISSION -->
+    <section class="scene scene-mission" data-title="Vision">
+      <div class="content split">
+        <div class="text">
+          <p class="eyebrow" data-r>A guiding idea</p>
+          <h2 data-r>Clean energy,<br>understood deeply —<br><em>designed intelligently.</em></h2>
+          <p class="body" data-r>I combine the physics of fluids and heat with modern machine learning to make renewable energy systems more efficient, reliable and human-friendly.</p>
+        </div>
+        <figure class="photo tilt-r" data-r>
+          <div class="ph-art art-mist" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <path fill="#3d5e63" opacity=".55" d="M0 220 Q150 150 300 205 T600 190 V420 H0 Z"/>
+              <path fill="#31504f" opacity=".7" d="M0 280 Q170 210 340 265 T600 250 V420 H0 Z"/>
+              <path fill="#243e3c" d="M0 340 Q200 280 400 330 T600 320 V420 H0 Z"/>
+              <circle cx="470" cy="105" r="42" fill="#f4d9a8" opacity=".8"/>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1400&q=75&auto=format&fit=crop" alt="Layers of misty mountains at dawn" loading="lazy">
+          <figcaption>Where every journey begins — with a wide horizon</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 2 · RESEARCH AREAS -->
+    <section class="scene scene-areas" data-title="Research areas">
+      <div class="content">
+        <p class="eyebrow" data-r>What I work on</p>
+        <h2 data-r>Research areas</h2>
+        <ul class="chips">
+          <li data-r><i>🌬️</i>Wind energy &amp; turbine aerodynamics</li>
+          <li data-r><i>🔆</i>Solar energy &amp; solar desalination</li>
+          <li data-r><i>🌊</i>CFD &amp; thermo-fluid modeling</li>
+          <li data-r><i>🧠</i>AI &amp; machine learning in engineering</li>
+          <li data-r><i>📈</i>Surrogate modeling &amp; physics-informed AI</li>
+          <li data-r><i>🎯</i>Multi-objective optimization &amp; smart control</li>
+          <li data-r><i>🔁</i>Digital twins &amp; intelligent energy systems</li>
+          <li data-r><i>⚡</i>Renewable &amp; hybrid energy systems</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 3 · EDUCATION -->
+    <section class="scene scene-edu" data-title="Education">
+      <div class="content split rev">
+        <div class="text">
+          <p class="eyebrow" data-r>Education</p>
+          <h2 data-r>M.Sc. Mechanical Engineering<br><span class="soft">Energy Conversion</span></h2>
+          <p class="body" data-r><strong>University of Kurdistan</strong></p>
+          <p class="body thesis" data-r>Thesis — <em>Design and fabrication of a thermoelectric solar cooker</em>: turning sunlight into heat, electricity and everyday usefulness.</p>
+        </div>
+        <figure class="photo tilt-l" data-r>
+          <div class="ph-art art-field" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <circle cx="300" cy="140" r="64" fill="#ffd98a"/>
+              <path fill="#7a9a4e" d="M0 265 Q150 215 300 255 T600 245 V420 H0 Z"/>
+              <path fill="#5d7c3a" d="M0 320 Q200 275 400 315 T600 305 V420 H0 Z"/>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?w=1400&q=75&auto=format&fit=crop" alt="Golden sunlight over an open field" loading="lazy">
+          <figcaption>Powered by sunlight — my thesis, in one image</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 4 · PUBLICATIONS -->
+    <section class="scene scene-pubs" data-title="Publications">
+      <div class="content">
+        <p class="eyebrow" data-r>Research output</p>
+        <h2 data-r>Publications &amp; highlights</h2>
+        <div class="stats">
+          <div class="stat" data-r><b>Q1</b><span>journal article<br>published</span></div>
+          <div class="stat" data-r><b>+</b><span>Q1 articles<br>under review</span></div>
+          <div class="stat" data-r><b>2×</b><span>Top Researcher<br>student award</span></div>
+        </div>
+        <p class="body center" data-r>Research spanning solar systems, wind energy, CFD and applied machine learning.</p>
+      </div>
+    </section>
+
+    <!-- 5 · WIND -->
+    <section class="scene scene-wind" data-title="Wind energy">
+      <div class="content split">
+        <div class="text">
+          <p class="eyebrow" data-r>Flagship project · 01</p>
+          <h2 data-r>Wind energy</h2>
+          <p class="body" data-r>Optimizing a <strong>vertical-axis wind turbine</strong> with CFD, surrogate models and multi-objective evolutionary algorithms — more power from the same wind.</p>
+          <p class="minitags" data-r><span>CFD</span><span>Surrogates</span><span>NSGA-II</span></p>
+        </div>
+        <figure class="photo tilt-r" data-r>
+          <div class="ph-art art-wind" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <path class="stream" d="M-20 110 C 140 80, 300 150, 620 100" fill="none" stroke="#bfe8ff" stroke-width="3" opacity=".5"/>
+              <path class="stream s2" d="M-20 180 C 160 150, 340 215, 620 165" fill="none" stroke="#bfe8ff" stroke-width="3" opacity=".35"/>
+              <path fill="#33586b" d="M0 300 Q150 255 300 290 T600 280 V420 H0 Z"/>
+              <path fill="#24404e" d="M0 350 Q200 310 400 345 T600 335 V420 H0 Z"/>
+              <g transform="translate(300,255)">
+                <rect x="-5" y="0" width="10" height="130" rx="5" fill="#182f3a"/>
+                <g class="blades"><g>
+                  <path d="M0 0 L8 -105 Q0 -118 -8 -105 Z" fill="#20404d"/>
+                  <path d="M0 0 L8 -105 Q0 -118 -8 -105 Z" fill="#20404d" transform="rotate(120)"/>
+                  <path d="M0 0 L8 -105 Q0 -118 -8 -105 Z" fill="#20404d" transform="rotate(240)"/>
+                  <circle r="10" fill="#182f3a"/>
+                </g></g>
+              </g>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1466611653911-95081537e5b7?w=1400&q=75&auto=format&fit=crop" alt="Wind turbines against an evening sky" loading="lazy">
+          <figcaption>Every degree of blade pitch matters</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 6 · SOLAR -->
+    <section class="scene scene-solar" data-title="Solar systems">
+      <div class="content split rev">
+        <div class="text">
+          <p class="eyebrow" data-r>Flagship project · 02</p>
+          <h2 data-r>Solar systems</h2>
+          <p class="body" data-r>Designed and built a <strong>multi-purpose pyramid solar system</strong> producing electricity, heat and fresh water — one device, three gifts of the sun.</p>
+          <p class="minitags" data-r><span>Electricity</span><span>Heat</span><span>Fresh&nbsp;water</span></p>
+        </div>
+        <figure class="photo tilt-l" data-r>
+          <div class="ph-art art-solar" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <circle cx="150" cy="110" r="55" fill="#ffc46b"/>
+              <g stroke="#ffc46b" stroke-width="4" opacity=".6" class="rays">
+                <line x1="150" y1="20" x2="150" y2="45"/><line x1="150" y1="175" x2="150" y2="200"/>
+                <line x1="60" y1="110" x2="85" y2="110"/><line x1="215" y1="110" x2="240" y2="110"/>
+                <line x1="88" y1="48" x2="106" y2="66"/><line x1="194" y1="154" x2="212" y2="172"/>
+                <line x1="212" y1="48" x2="194" y2="66"/><line x1="106" y1="154" x2="88" y2="172"/>
+              </g>
+              <g transform="translate(315,225) skewX(-18)" fill="#2a4459">
+                <rect x="0" y="0" width="220" height="120" rx="8"/>
+                <g stroke="#57779b" stroke-width="3">
+                  <line x1="55" y1="0" x2="55" y2="120"/><line x1="110" y1="0" x2="110" y2="120"/><line x1="165" y1="0" x2="165" y2="120"/>
+                  <line x1="0" y1="40" x2="220" y2="40"/><line x1="0" y1="80" x2="220" y2="80"/>
+                </g>
+              </g>
+              <path fill="#8c6a3f" d="M0 360 H600 V420 H0 Z"/>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1509391366360-2e959784a276?w=1400&q=75&auto=format&fit=crop" alt="Solar panels in warm sunlight" loading="lazy">
+          <figcaption>Electricity, heat and fresh water — from one ray</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 7 · AI -->
+    <section class="scene scene-ai" data-title="AI in energy">
+      <div class="content split">
+        <div class="text">
+          <p class="eyebrow" data-r>Flagship project · 03</p>
+          <h2 data-r>AI for energy</h2>
+          <p class="body" data-r>Data-driven models, neural networks, optimization algorithms and intelligent control — teaching energy systems to <strong>learn from their own physics</strong>.</p>
+          <p class="minitags" data-r><span>Neural&nbsp;nets</span><span>PINN</span><span>Smart&nbsp;control</span></p>
+        </div>
+        <figure class="photo tilt-r" data-r>
+          <div class="ph-art art-net" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <g stroke="#5fd4b0" stroke-width="1.6" opacity=".55">
+                <path d="M110 110 L300 80 M110 110 L300 210 M110 110 L300 340 M110 210 L300 80 M110 210 L300 210 M110 210 L300 340 M110 310 L300 80 M110 310 L300 210 M110 310 L300 340"/>
+                <path d="M300 80 L490 160 M300 80 L490 260 M300 210 L490 160 M300 210 L490 260 M300 340 L490 160 M300 340 L490 260"/>
+              </g>
+              <g fill="#8ef0cd">
+                <circle cx="110" cy="110" r="13"/><circle cx="110" cy="210" r="13"/><circle cx="110" cy="310" r="13"/>
+                <circle cx="300" cy="80" r="13"/><circle cx="300" cy="210" r="13" class="pulse"/><circle cx="300" cy="340" r="13"/>
+                <circle cx="490" cy="160" r="13"/><circle cx="490" cy="260" r="13"/>
+              </g>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?w=1400&q=75&auto=format&fit=crop" alt="Macro view of an electronic circuit board" loading="lazy">
+          <figcaption>Physics in, insight out</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 8 · DIGITAL TWIN -->
+    <section class="scene scene-twin" data-title="Digital twins">
+      <div class="content split rev">
+        <div class="text">
+          <p class="eyebrow" data-r>Flagship project · 04</p>
+          <h2 data-r>Digital twins</h2>
+          <p class="body" data-r>Digital-twin frameworks that <strong>monitor, predict and control</strong> energy systems in real time — a living mirror of the machine.</p>
+          <p class="minitags" data-r><span>Monitoring</span><span>Prediction</span><span>Control</span></p>
+        </div>
+        <figure class="photo tilt-l" data-r>
+          <div class="ph-art art-twin" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <circle cx="300" cy="210" r="130" fill="none" stroke="#7fb6ff" stroke-width="2" opacity=".5"/>
+              <circle cx="300" cy="210" r="90" fill="none" stroke="#7fb6ff" stroke-width="2" opacity=".35"/>
+              <circle cx="300" cy="210" r="50" fill="#123" stroke="#a8ccff" stroke-width="2"/>
+              <path class="ecg" d="M180 210 h55 l14 -34 l22 66 l16 -32 h73 l14 -30 l20 60 l14 -30 h72" fill="none" stroke="#9fe8ff" stroke-width="3"/>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1400&q=75&auto=format&fit=crop" alt="Earth at night seen from space, glowing with lights" loading="lazy">
+          <figcaption>A living mirror of real machines</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 9 · SKILLS -->
+    <section class="scene scene-skills" data-title="Toolbox">
+      <div class="content">
+        <p class="eyebrow" data-r>Toolbox</p>
+        <h2 data-r>Technical skills</h2>
+        <ul class="pills">
+          <li data-r>Python</li><li data-r>MATLAB</li><li data-r>ANSYS Fluent</li>
+          <li data-r>SolidWorks</li><li data-r>CFD</li><li data-r>Machine Learning</li>
+          <li data-r>Neural Networks</li><li data-r>PINN</li><li data-r>Surrogate Modeling</li>
+          <li data-r>NSGA-II · PSO · GA</li><li data-r>Control &amp; System ID</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- 10 · PHD FOCUS -->
+    <section class="scene scene-phd" data-title="PhD focus">
+      <div class="content split">
+        <div class="text">
+          <p class="eyebrow" data-r>Looking ahead</p>
+          <h2 data-r>PhD research<br>interests</h2>
+          <ul class="list" >
+            <li data-r>Wind energy</li>
+            <li data-r>AI for energy systems</li>
+            <li data-r>Computational fluid dynamics</li>
+            <li data-r>Physics-informed machine learning</li>
+            <li data-r>Renewable &amp; hybrid energy systems</li>
+            <li data-r>Intelligent control &amp; optimization</li>
+            <li data-r>Digital twins</li>
+          </ul>
+        </div>
+        <figure class="photo tilt-r" data-r>
+          <div class="ph-art art-summit" aria-hidden="true">
+            <svg viewBox="0 0 600 420" preserveAspectRatio="xMidYMid slice">
+              <path fill="#5d7d92" d="M0 330 L150 140 L260 300 L370 100 L600 330 V420 H0 Z" opacity=".8"/>
+              <path fill="#39566b" d="M0 420 L120 260 L280 400 L430 220 L600 420 Z"/>
+              <circle cx="470" cy="90" r="36" fill="#ffe9bd" opacity=".9"/>
+            </svg>
+          </div>
+          <img src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1400&q=75&auto=format&fit=crop" alt="A mountain summit above the clouds" loading="lazy">
+          <figcaption>The next summit: a PhD, starting 2026</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- 11 · CONTACT -->
+    <section class="scene scene-contact" data-title="Contact">
+      <div class="content center-col">
+        <p class="eyebrow" data-r>Say hello</p>
+        <h2 data-r>Let's build a cleaner<br>future — <em>together.</em></h2>
+        <p class="body" data-r>Open to PhD positions and research collaborations in renewable energy, CFD and AI.</p>
+        <div class="contact-row">
+          <!-- TODO: replace # with real LinkedIn / GitHub URLs -->
+          <a class="contact-btn" data-r href="mailto:sina.engr@gmail.com"><i>✉️</i>Email</a>
+          <a class="contact-btn" data-r href="#" target="_blank" rel="noopener"><i>💼</i>LinkedIn</a>
+          <a class="contact-btn" data-r href="#" target="_blank" rel="noopener"><i>🐙</i>GitHub</a>
+        </div>
+        <p class="fineprint" data-r>Sina Mohammadi · Mechanical Engineering — Energy Conversion</p>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<script src="js/main.js"></script>
+</body>
+</html>

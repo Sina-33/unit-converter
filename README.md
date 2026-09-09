@@ -49,6 +49,34 @@ pgvector 0.6:
   LangGraph interrupt id, reports, artifacts, an append-only event log with a
   per-mission sequence for SSE resume, audit logs and usage records.
 
+**Ingestion and retrieval** (`services/agent/`):
+
+- Parsers for PDF, DOCX, Markdown, TXT and CSV that return typed structural
+  blocks, not flat text. Scanned PDFs go through a real OCR fallback
+  (tesseract); OCR output only replaces a text layer it meaningfully beats.
+- Page numbers are preserved where the format has them and left absent where it
+  does not — DOCX pagination is renderer-dependent, so no page is claimed. A
+  citation never names a page it cannot support.
+- Structure-aware chunking: a heading is never separated from the content
+  beneath it, tables stay atomic with their header row, oversized blocks split
+  on sentence boundaries, and every chunk carries its heading path and page
+  range.
+- Hybrid, agent-controlled retrieval. One `retrieve()` call is one round: plan
+  queries (LLM rewrite plus decomposition, heuristic fallback when no model is
+  configured), search pgvector and PostgreSQL FTS concurrently for every query,
+  fuse with reciprocal rank fusion, optionally rerank, then judge sufficiency.
+  The agent decides whether to run another round — that control loop is what
+  makes retrieval agentic rather than a fixed chain.
+- RRF is used because cosine similarity and `ts_rank_cd` live on unrelated
+  scales; fusing on rank position avoids an arbitrary normalisation. For the
+  same reason, sufficiency is judged on the raw signals, not the fused score.
+- Every round is persisted to `retrieval_runs`/`retrieval_results`, so RAG
+  diagnostics show what actually happened rather than a reconstruction.
+- Embedding and reranking are provider abstractions. A missing reranker
+  degrades to fusion order rather than failing retrieval; a missing embedding
+  key falls back to local hashing embeddings that are honestly labelled as
+  lexical-only and not production representative.
+
 **Go control plane** (`services/api/`):
 
 - Typed domain errors mapped to HTTP status without leaking causes to clients.
@@ -85,13 +113,20 @@ export AGENTOS_MIGRATIONS_DIR="$PWD/migrations"
 cd services/api && go test -race ./...
 ```
 
+Python tests (parsers, chunking, fusion, and end-to-end retrieval):
+
+```bash
+cd services/agent
+python -m venv .venv && .venv/bin/pip install -e ".[dev,ocr]"
+.venv/bin/python -m pytest tests/ -q
+```
+
 Without `AGENTOS_TEST_DATABASE_URL` the integration tests skip and the unit
-tests still run.
+tests still run. OCR tests skip when tesseract is not installed.
 
 ## Roadmap
 
-Not yet implemented, in build order: document ingestion and chunking,
-embeddings and indexing, hybrid retrieval with fusion and reranking, the
+Not yet implemented, in build order: the
 official Deep Agents supervisor and specialist sub-agents, the tool registry
 and MCP integration, agent-controlled iterative retrieval, the verification
 agent, LangGraph checkpointing and human-in-the-loop, the SSE event pipeline,

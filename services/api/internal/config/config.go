@@ -89,6 +89,17 @@ func (c Config) validate() error {
 	if c.AgentSharedKey == "" {
 		missing = append(missing, "AGENTOS_AGENT_SHARED_KEY")
 	}
+	// Object storage holds every uploaded document and generated artifact.
+	// Booting without it would mean an API that accepts uploads it cannot keep.
+	if c.Storage.AccessKey == "" {
+		missing = append(missing, "AGENTOS_S3_ACCESS_KEY")
+	}
+	if c.Storage.SecretKey == "" {
+		missing = append(missing, "AGENTOS_S3_SECRET_KEY")
+	}
+	if c.Storage.Bucket == "" {
+		missing = append(missing, "AGENTOS_S3_BUCKET")
+	}
 	if len(missing) > 0 {
 		return fmt.Errorf("config: missing required variables: %s", strings.Join(missing, ", "))
 	}

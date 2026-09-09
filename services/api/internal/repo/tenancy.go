@@ -108,6 +108,29 @@ func (r *TenancyRepo) CreateWorkspace(ctx context.Context, w *domain.Workspace) 
 	return nil
 }
 
+// UpdateSettings replaces a workspace's agent policy.
+//
+// This is the server-side ceiling every mission's policy is checked against
+// (MissionService.policyFor): a mission request can only narrow what is
+// enabled here, never widen it, so changing it is the one way to actually
+// grant a workspace external research or relax its approval requirement.
+func (r *TenancyRepo) UpdateSettings(ctx context.Context, workspaceID uuid.UUID, settings domain.WorkspaceSettings) (*domain.Workspace, error) {
+	encoded, err := json.Marshal(settings)
+	if err != nil {
+		return nil, fmt.Errorf("repo: marshal workspace settings: %w", err)
+	}
+	tag, err := r.db.Exec(ctx,
+		`UPDATE workspaces SET settings = $2, updated_at = now() WHERE id = $1`,
+		workspaceID, encoded)
+	if err != nil {
+		return nil, fmt.Errorf("repo: update workspace settings: %w", err)
+	}
+	if tag.RowsAffected() == 0 {
+		return nil, domain.NotFound("workspace_not_found", "That workspace does not exist.")
+	}
+	return r.WorkspaceByID(ctx, workspaceID)
+}
+
 // WorkspaceByID loads a workspace without any tenant filter. Callers must pair
 // it with an authorization check; prefer WorkspaceForUser.
 func (r *TenancyRepo) WorkspaceByID(ctx context.Context, id uuid.UUID) (*domain.Workspace, error) {

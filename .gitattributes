@@ -1,0 +1,14 @@
+# Force LF line endings for all text sources regardless of the checkout
+# platform's core.autocrlf. A shell script with CRLF fails its shebang on
+# Linux, and gofmt/golangci-lint flag CRLF as unformatted — both are real
+# breakage, not cosmetics, for a repository that ships Linux containers.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

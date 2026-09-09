@@ -129,9 +129,26 @@ func (c *Client) Cancel(ctx context.Context, missionID uuid.UUID) (*Ack, error) 
 }
 
 func (c *Client) post(ctx context.Context, path string, payload any) (*Ack, error) {
+	var ack Ack
+	if err := c.postInto(ctx, path, payload, &ack); err != nil {
+		return nil, err
+	}
+	if ack.ContractVersion != 0 && ack.ContractVersion != ContractVersion {
+		return nil, domain.Internal("contract_mismatch",
+			"The agent service speaks a different protocol version.").
+			Wrap(fmt.Errorf("agent returned contract version %d, expected %d",
+				ack.ContractVersion, ContractVersion))
+	}
+	return &ack, nil
+}
+
+// postInto is the signed request path. It decodes into dst so callers that
+// need more than an acknowledgement (tool discovery, runtime introspection)
+// share the same signing, retry and error mapping as mission dispatch.
+func (c *Client) postInto(ctx context.Context, path string, payload any, dst any) error {
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return nil, fmt.Errorf("agentclient: encode request: %w", err)
+		return fmt.Errorf("agentclient: encode request: %w", err)
 	}
 
 	// Bounded retries with backoff. Only transport failures and 5xx are
@@ -142,29 +159,38 @@ func (c *Client) post(ctx context.Context, path string, payload any) (*Ack, erro
 	var lastErr error
 
 	for attempt := 0; attempt < maxAttempts; attempt++ {
-		ack, retryable, err := c.attempt(ctx, path, body)
+		payload, retryable, err := c.attempt(ctx, path, body)
 		if err == nil {
-			return ack, nil
+			if dst == nil {
+				return nil
+			}
+			if err := json.Unmarshal(payload, dst); err != nil {
+				return domain.Internal("agent_protocol_error",
+					"The agent service returned an unreadable response.").Wrap(err)
+			}
+			return nil
 		}
 		lastErr = err
 		if !retryable || ctx.Err() != nil {
-			return nil, err
+			return err
 		}
 		if attempt < maxAttempts-1 {
 			c.log.WarnContext(ctx, "agent runtime call failed, retrying",
 				"path", path, "attempt", attempt+1, "error", err)
 			select {
 			case <-ctx.Done():
-				return nil, ctx.Err()
+				return ctx.Err()
 			case <-time.After(delay):
 			}
 			delay *= 2
 		}
 	}
-	return nil, lastErr
+	return lastErr
 }
 
-func (c *Client) attempt(ctx context.Context, path string, body []byte) (*Ack, bool, error) {
+// attempt performs one signed request, returning the raw response body plus
+// whether the failure is worth retrying.
+func (c *Client) attempt(ctx context.Context, path string, body []byte) ([]byte, bool, error) {
 	requestID := reqid.From(ctx)
 	if requestID == "" {
 		requestID = uuid.NewString()
@@ -198,18 +224,7 @@ func (c *Client) attempt(ctx context.Context, path string, body []byte) (*Ack, b
 
 	switch {
 	case resp.StatusCode >= 200 && resp.StatusCode < 300:
-		var ack Ack
-		if err := json.Unmarshal(payload, &ack); err != nil {
-			return nil, false, domain.Internal("agent_protocol_error",
-				"The agent service returned an unreadable response.").Wrap(err)
-		}
-		if ack.ContractVersion != 0 && ack.ContractVersion != ContractVersion {
-			return nil, false, domain.Internal("contract_mismatch",
-				"The agent service speaks a different protocol version.").
-				Wrap(fmt.Errorf("agent returned contract version %d, expected %d",
-					ack.ContractVersion, ContractVersion))
-		}
-		return &ack, false, nil
+		return payload, false, nil
 
 	case resp.StatusCode >= 500:
 		return nil, true, domain.Unavailable("agent_unavailable",

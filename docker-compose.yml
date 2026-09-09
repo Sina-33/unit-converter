@@ -1,0 +1,259 @@
+>
+name: agentos
+
+# AgentOS — full stack.
+#
+# Everything an operator needs runs from this one file: PostgreSQL+pgvector,
+# Redis, MinIO (S3-compatible object storage), the Go control plane, the
+# Python agent runtime, the built React frontend, and a Caddy gateway that
+# presents the whole product on one public port.
+#
+# `docker compose up -d --build` (or `make up`) is the entire deployment
+# command. Nothing here requires the operator to install Go, Node, Python,
+# PostgreSQL, Redis, MinIO or Tesseract on the host — every dependency lives
+# inside its image.
+
+x-agentos-env: &agentos-env
+  AGENTOS_ENV: ${AGENTOS_ENV:-production}
+  AGENTOS_LOG_LEVEL: ${AGENTOS_LOG_LEVEL:-info}
+
+services:
+  # --------------------------------------------------------------- postgres
+  postgres:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agentos}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-agentos}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    # Not published to the host network by default — only other containers on
+    # agentos-internal can reach it. See ADVANCED: EXPOSING INFRASTRUCTURE
+    # PORTS in .env.example to open it for a local psql session.
+    ports: !reset []
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agentos} -d ${POSTGRES_DB:-agentos}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks: [agentos-internal]
+
+  # ------------------------------------------------------------------ redis
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [agentos-internal]
+
+  # ------------------------------------------------------------------ minio
+  minio:
+    image: minio/minio:RELEASE.2025-04-08T15-41-24Z
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${AGENTOS_S3_ACCESS_KEY:?set AGENTOS_S3_ACCESS_KEY in .env}
+      MINIO_ROOT_PASSWORD: ${AGENTOS_S3_SECRET_KEY:?set AGENTOS_S3_SECRET_KEY in .env}
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [agentos-internal]
+
+  # Creates the application bucket once, then exits. Runs on every `up`;
+  # `mc mb --ignore-existing` makes that a no-op after the first run.
+  minio-init:
+    image: minio/mc:RELEASE.2025-04-08T15-39-49Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      AGENTOS_S3_ACCESS_KEY: ${AGENTOS_S3_ACCESS_KEY}
+      AGENTOS_S3_SECRET_KEY: ${AGENTOS_S3_SECRET_KEY}
+      AGENTOS_S3_BUCKET: ${AGENTOS_S3_BUCKET:-agentos}
+    entrypoint: >
+      sh -c "
+      mc alias set local http://minio:9000 \"$$AGENTOS_S3_ACCESS_KEY\" \"$$AGENTOS_S3_SECRET_KEY\" &&
+      mc mb --ignore-existing local/$$AGENTOS_S3_BUCKET &&
+      echo 'bucket ready'
+      "
+    networks: [agentos-internal]
+
+  # --------------------------------------------------------------- migrate
+  # A one-shot job: applies pending SQL migrations and exits. The API and
+  # agent runtime both wait on this completing successfully before starting,
+  # so neither service ever races the schema.
+  migrate:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+    image: agentos/api:${AGENTOS_IMAGE_TAG:-local}
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      <<: *agentos-env
+      AGENTOS_DATABASE_URL: postgres://${POSTGRES_USER:-agentos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentos}?sslmode=disable
+    entrypoint: ["/usr/local/bin/agentos-migrate"]
+    networks: [agentos-internal]
+
+  # --------------------------------------------------------------- api (Go)
+  api:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api.Dockerfile
+      args:
+        VERSION: ${AGENTOS_IMAGE_TAG:-local}
+    image: agentos/api:${AGENTOS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio-init:
+        condition: service_completed_successfully
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *agentos-env
+      AGENTOS_HTTP_ADDR: ":8080"
+      AGENTOS_DATABASE_URL: postgres://${POSTGRES_USER:-agentos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentos}?sslmode=disable
+      AGENTOS_REDIS_URL: redis://redis:6379/0
+      AGENTOS_JWT_SECRET: ${AGENTOS_JWT_SECRET:?set AGENTOS_JWT_SECRET in .env (32+ random bytes)}
+      AGENTOS_ACCESS_TTL: ${AGENTOS_ACCESS_TTL:-15m}
+      AGENTOS_REFRESH_TTL: ${AGENTOS_REFRESH_TTL:-720h}
+      AGENTOS_AGENT_BASE_URL: http://agent:8090
+      AGENTOS_AGENT_SHARED_KEY: ${AGENTOS_AGENT_SHARED_KEY:?set AGENTOS_AGENT_SHARED_KEY in .env (32+ random bytes)}
+      AGENTOS_S3_ENDPOINT: http://minio:9000
+      AGENTOS_S3_REGION: ${AGENTOS_S3_REGION:-us-east-1}
+      AGENTOS_S3_BUCKET: ${AGENTOS_S3_BUCKET:-agentos}
+      AGENTOS_S3_ACCESS_KEY: ${AGENTOS_S3_ACCESS_KEY}
+      AGENTOS_S3_SECRET_KEY: ${AGENTOS_S3_SECRET_KEY}
+      AGENTOS_S3_USE_SSL: "false"
+      AGENTOS_MAX_UPLOAD_BYTES: ${AGENTOS_MAX_UPLOAD_BYTES:-52428800}
+      # The gateway is the only public entry point; this is the origin it
+      # presents the SPA from, and the only one the API accepts credentialed
+      # requests from.
+      AGENTOS_PUBLIC_ORIGINS: ${AGENTOS_PUBLIC_ORIGINS:-http://localhost:3333}
+    healthcheck:
+      test: ["/usr/local/bin/agentos-api", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks: [agentos-internal]
+
+  # ----------------------------------------------------------- agent (Python)
+  agent:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/agent.Dockerfile
+    image: agentos/agent:${AGENTOS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *agentos-env
+      AGENTOS_DATABASE_URL: postgres://${POSTGRES_USER:-agentos}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-agentos}?sslmode=disable
+      AGENTOS_REDIS_URL: redis://redis:6379/0
+      AGENTOS_AGENT_SHARED_KEY: ${AGENTOS_AGENT_SHARED_KEY}
+      AGENTOS_S3_ENDPOINT: http://minio:9000
+      AGENTOS_S3_REGION: ${AGENTOS_S3_REGION:-us-east-1}
+      AGENTOS_S3_BUCKET: ${AGENTOS_S3_BUCKET:-agentos}
+      AGENTOS_S3_ACCESS_KEY: ${AGENTOS_S3_ACCESS_KEY}
+      AGENTOS_S3_SECRET_KEY: ${AGENTOS_S3_SECRET_KEY}
+      # Model / embedding / rerank / search providers. Leave any of these
+      # blank to disable that capability rather than failing the deployment —
+      # see .env.example for what degrades gracefully and what is required.
+      AGENTOS_LLM_API_KEY: ${AGENTOS_LLM_API_KEY:-}
+      AGENTOS_LLM_BASE_URL: ${AGENTOS_LLM_BASE_URL:-}
+      AGENTOS_LLM_MODEL: ${AGENTOS_LLM_MODEL:-}
+      AGENTOS_LLM_MODEL_SUPERVISOR: ${AGENTOS_LLM_MODEL_SUPERVISOR:-}
+      AGENTOS_LLM_MODEL_SUBAGENT: ${AGENTOS_LLM_MODEL_SUBAGENT:-}
+      AGENTOS_LLM_MODEL_VERIFICATION: ${AGENTOS_LLM_MODEL_VERIFICATION:-}
+      AGENTOS_LLM_MODEL_PLANNER: ${AGENTOS_LLM_MODEL_PLANNER:-}
+      AGENTOS_EMBEDDING_API_KEY: ${AGENTOS_EMBEDDING_API_KEY:-}
+      AGENTOS_EMBEDDING_BASE_URL: ${AGENTOS_EMBEDDING_BASE_URL:-}
+      AGENTOS_EMBEDDING_MODEL: ${AGENTOS_EMBEDDING_MODEL:-}
+      AGENTOS_RERANK_API_KEY: ${AGENTOS_RERANK_API_KEY:-}
+      AGENTOS_RERANK_MODEL: ${AGENTOS_RERANK_MODEL:-}
+      AGENTOS_SEARCH_API_KEY: ${AGENTOS_SEARCH_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+    # Not published to the host: only the Go API calls this, over the
+    # internal network, with every request HMAC-signed.
+    ports: !reset []
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [agentos-internal]
+
+  # ------------------------------------------------------------- web (React)
+  web:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/web.Dockerfile
+    image: agentos/web:${AGENTOS_IMAGE_TAG:-local}
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [agentos-internal]
+
+  # --------------------------------------------------------------- gateway
+  # The one public port. Caddy routes /api, /uploads and /stream to the Go
+  # API and everything else to the static frontend, so the browser only ever
+  # talks to one origin — exactly what AGENTOS_PUBLIC_ORIGINS above expects.
+  gateway:
+    image: caddy:2.9-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    environment:
+      AGENTOS_DOMAIN: ${AGENTOS_DOMAIN:-:8080}
+    ports:
+      - "${AGENTOS_PORT:-3333}:8080"
+      # Only bound when AGENTOS_DOMAIN is a real hostname (TLS mode); see
+      # infrastructure/gateway/Caddyfile and the deployment guide.
+      - "${AGENTOS_TLS_PORT:-3443}:443"
+    volumes:
+      - ./infrastructure/gateway/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks: [agentos-internal]
+
+networks:
+  agentos-internal:
+    driver: bridge
+
+volumes:
+  postgres-data:
+  redis-data:
+  minio-data:
+  caddy-data:
+  caddy-config:

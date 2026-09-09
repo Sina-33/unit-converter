@@ -22,6 +22,7 @@ from psycopg_pool import AsyncConnectionPool
 
 from agentos_agent.agents.supervisor import create_supervisor
 from agentos_agent.context import MissionContext
+from agentos_agent.deliverables.publisher import DeliverablePublisher
 from agentos_agent.retrieval.embeddings import EmbeddingProvider
 from agentos_agent.retrieval.query import QueryPlanner
 from agentos_agent.retrieval.rerank import Reranker, reranker_from_env
@@ -29,7 +30,8 @@ from agentos_agent.retrieval.retriever import Retriever
 from agentos_agent.retrieval.store import KnowledgeStore
 from agentos_agent.tools.compute import build_compute_tools
 from agentos_agent.tools.knowledge import build_knowledge_tools
-from agentos_agent.tools.mcp import MCPServerConfig, MCPToolLoader
+from agentos_agent.tools.deliverables import build_deliverable_tools
+from agentos_agent.tools.mcp import MCPServerConfig, MCPToolLoader, load_workspace_servers
 from agentos_agent.tools.registry import ToolRegistry
 from agentos_agent.tools.research import WebSearchProvider, build_research_tools
 
@@ -82,6 +84,7 @@ class MissionRuntime:
         reranker: Reranker | None = None,
         subagent_model: BaseChatModel | str | None = None,
         mcp_servers: list[MCPServerConfig] | None = None,
+        storage: Any = None,
     ) -> None:
         self._pool = pool
         self._model = model
@@ -91,6 +94,7 @@ class MissionRuntime:
         self._search_provider = search_provider
 
         self._store = KnowledgeStore(pool)
+        self._publisher = DeliverablePublisher(pool=pool, storage=storage)
         self._retriever = Retriever(
             pool=pool,
             store=self._store,
@@ -99,18 +103,25 @@ class MissionRuntime:
             reranker=reranker or reranker_from_env(),
         )
 
-    async def build_registry(self) -> ToolRegistry:
+    async def build_registry(self, context: MissionContext | None = None) -> ToolRegistry:
         """Assemble the tool registry, including any MCP tools."""
         registry = ToolRegistry()
         build_knowledge_tools(registry, retriever=self._retriever, store=self._store)
         build_compute_tools(registry)
-        build_research_tools(registry, provider=self._search_provider)
-        if self._mcp_servers:
-            await MCPToolLoader(self._mcp_servers).load(registry)
+        build_research_tools(registry, provider=self._search_provider, store=self._store)
+        build_deliverable_tools(registry, publisher=self._publisher)
+        servers = self._mcp_servers
+        if servers is None and context is not None:
+            # MCP servers are per-workspace configuration owned by the control
+            # plane, so they are looked up per mission rather than frozen into
+            # the process at startup.
+            servers = await load_workspace_servers(self._pool, context.workspace_id)
+        if servers:
+            await MCPToolLoader(servers).load(registry)
         return registry
 
     async def build_agent(self, context: MissionContext):
-        registry = await self.build_registry()
+        registry = await self.build_registry(context)
         return create_supervisor(
             model=self._model,
             registry=registry,

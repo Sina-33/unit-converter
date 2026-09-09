@@ -1,0 +1,720 @@
+/*
+ * AgentOS palette system.
+ *
+ * Two independent axes. `data-theme` selects a palette family; `data-mode`
+ * selects light or dark within it. Every palette defines the same token set in
+ * both modes, so a component never needs to know which is active — and a new
+ * palette cannot half-exist.
+ *
+ * The palettes are built from muted, desaturated hues with a single controlled
+ * accent, rather than the saturated violet-and-cyan that has become shorthand
+ * for "AI product". The reasoning is practical, not stylistic: this interface
+ * shows verification states, risk levels and failures, and those signals need
+ * to be the most saturated thing on screen. A background that already glows
+ * leaves nowhere for a warning to go.
+ *
+ * Semantic colours (success, warning, danger, info) are tuned per palette so
+ * they sit in the same tonal family as their surroundings while keeping a
+ * contrast ratio of at least 4.5:1 against the surface they appear on.
+ */
+
+:root {
+  /* Type ------------------------------------------------------------------ */
+  --font-sans: "Inter var", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, "Cascadia Mono",
+    Menlo, Consolas, monospace;
+
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-base: 0.875rem;
+  --text-md: 0.9375rem;
+  --text-lg: 1.0625rem;
+  --text-xl: 1.3125rem;
+  --text-2xl: 1.625rem;
+  --text-3xl: 2rem;
+
+  /* Space ----------------------------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  /* Motion ---------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 340ms;
+
+  --sidebar-width: 248px;
+  --topbar-height: 56px;
+  --content-max: 1680px;
+}
+
+/* ===========================================================================
+   Executive Navy — the default.
+   Deep institutional blue with a sage-green accent. Reads as considered and
+   financial rather than technological; the green accent keeps it from feeling
+   corporate-cold.
+   =========================================================================== */
+
+[data-theme="executive-navy"][data-mode="light"] {
+  --bg: #f4f6f9;
+  --bg-subtle: #eaeef4;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f7f9fb;
+  --surface-inverse: #16273d;
+  --overlay: rgba(15, 27, 43, 0.44);
+
+  --border: #dfe5ed;
+  --border-strong: #c4cfdd;
+  --border-focus: #1f3a5f;
+
+  --text: #14202f;
+  --text-muted: #4e5d70;
+  --text-subtle: #78889c;
+  --text-inverse: #f4f6f9;
+
+  --primary: #1f3a5f;
+  --primary-hover: #172c48;
+  --primary-active: #112238;
+  --primary-soft: #e6ecf4;
+  --primary-contrast: #ffffff;
+
+  --accent: #4d7c6a;
+  --accent-soft: #e4efea;
+  --accent-contrast: #ffffff;
+
+  --success: #2c6e49;
+  --success-soft: #e3f0e8;
+  --warning: #9a6410;
+  --warning-soft: #fbeed8;
+  --danger: #a52f31;
+  --danger-soft: #fae5e5;
+  --info: #245b7d;
+  --info-soft: #e1eef5;
+  --neutral-soft: #eef1f5;
+
+  --chart-1: #1f3a5f;
+  --chart-2: #4d7c6a;
+  --chart-3: #9a6410;
+  --chart-4: #7a5a86;
+  --chart-5: #2b6b86;
+  --chart-6: #a5555c;
+
+  --shadow-xs: 0 1px 2px rgba(18, 34, 56, 0.06);
+  --shadow-sm: 0 1px 3px rgba(18, 34, 56, 0.08), 0 1px 2px rgba(18, 34, 56, 0.04);
+  --shadow-md: 0 4px 14px rgba(18, 34, 56, 0.09), 0 1px 3px rgba(18, 34, 56, 0.05);
+  --shadow-lg: 0 18px 44px rgba(18, 34, 56, 0.14);
+  --glow: rgba(31, 58, 95, 0.09);
+}
+
+[data-theme="executive-navy"][data-mode="dark"] {
+  --bg: #0d1523;
+  --bg-subtle: #111c2d;
+  --surface: #16233a;
+  --surface-raised: #1c2c46;
+  --surface-sunken: #101a2b;
+  --surface-inverse: #eef2f8;
+  --overlay: rgba(5, 10, 18, 0.62);
+
+  --border: #24354f;
+  --border-strong: #35496a;
+  --border-focus: #7ea6d8;
+
+  --text: #e7edf6;
+  --text-muted: #a4b4c9;
+  --text-subtle: #7788a0;
+  --text-inverse: #0d1523;
+
+  --primary: #6d9bd2;
+  --primary-hover: #86aedd;
+  --primary-active: #9bbde6;
+  --primary-soft: #1b2b45;
+  --primary-contrast: #0b1524;
+
+  --accent: #79b39b;
+  --accent-soft: #16302a;
+  --accent-contrast: #0b1a15;
+
+  --success: #74bd93;
+  --success-soft: #142b1f;
+  --warning: #dda94f;
+  --warning-soft: #33260f;
+  --danger: #e2807f;
+  --danger-soft: #351a1c;
+  --info: #6fb0d4;
+  --info-soft: #12293a;
+  --neutral-soft: #1b2739;
+
+  --chart-1: #6d9bd2;
+  --chart-2: #79b39b;
+  --chart-3: #dda94f;
+  --chart-4: #b092c4;
+  --chart-5: #64b6c9;
+  --chart-6: #e08c93;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.36);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.42);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.46);
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.56);
+  --glow: rgba(125, 168, 219, 0.13);
+}
+
+/* ===========================================================================
+   Ocean Teal — cool, calm, low-fatigue for long analytical sessions.
+   =========================================================================== */
+
+[data-theme="ocean-teal"][data-mode="light"] {
+  --bg: #f2f7f7;
+  --bg-subtle: #e6eff0;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f5faf9;
+  --surface-inverse: #10312f;
+  --overlay: rgba(10, 38, 37, 0.44);
+
+  --border: #d8e6e6;
+  --border-strong: #bad2d2;
+  --border-focus: #1c5f5c;
+
+  --text: #0f2726;
+  --text-muted: #46615f;
+  --text-subtle: #6f8b89;
+  --text-inverse: #f2f7f7;
+
+  --primary: #1c5f5c;
+  --primary-hover: #164e4b;
+  --primary-active: #113c3a;
+  --primary-soft: #e0eeed;
+  --primary-contrast: #ffffff;
+
+  --accent: #b5732f;
+  --accent-soft: #f7ece0;
+  --accent-contrast: #ffffff;
+
+  --success: #2b6b4f;
+  --success-soft: #e1efe8;
+  --warning: #96620f;
+  --warning-soft: #faedd6;
+  --danger: #a33437;
+  --danger-soft: #f9e5e6;
+  --info: #23617f;
+  --info-soft: #e0eef4;
+  --neutral-soft: #eaf1f1;
+
+  --chart-1: #1c5f5c;
+  --chart-2: #b5732f;
+  --chart-3: #3d7ea6;
+  --chart-4: #77914a;
+  --chart-5: #8a5e8f;
+  --chart-6: #b2555a;
+
+  --shadow-xs: 0 1px 2px rgba(12, 44, 43, 0.06);
+  --shadow-sm: 0 1px 3px rgba(12, 44, 43, 0.08), 0 1px 2px rgba(12, 44, 43, 0.04);
+  --shadow-md: 0 4px 14px rgba(12, 44, 43, 0.1), 0 1px 3px rgba(12, 44, 43, 0.05);
+  --shadow-lg: 0 18px 44px rgba(12, 44, 43, 0.15);
+  --glow: rgba(28, 95, 92, 0.1);
+}
+
+[data-theme="ocean-teal"][data-mode="dark"] {
+  --bg: #081b1c;
+  --bg-subtle: #0c2325;
+  --surface: #102b2c;
+  --surface-raised: #143637;
+  --surface-sunken: #0b2122;
+  --surface-inverse: #eaf4f3;
+  --overlay: rgba(3, 12, 13, 0.64);
+
+  --border: #1c3c3d;
+  --border-strong: #2b5455;
+  --border-focus: #6fbcb6;
+
+  --text: #e3f1ef;
+  --text-muted: #9dbab7;
+  --text-subtle: #728f8d;
+  --text-inverse: #081b1c;
+
+  --primary: #56b3ab;
+  --primary-hover: #6ec4bc;
+  --primary-active: #86d1ca;
+  --primary-soft: #103433;
+  --primary-contrast: #05201f;
+
+  --accent: #dd9a5c;
+  --accent-soft: #33240f;
+  --accent-contrast: #1e1206;
+
+  --success: #6fc397;
+  --success-soft: #102c20;
+  --warning: #dfa953;
+  --warning-soft: #32250f;
+  --danger: #e28382;
+  --danger-soft: #341b1c;
+  --info: #68b1d3;
+  --info-soft: #112838;
+  --neutral-soft: #16302f;
+
+  --chart-1: #56b3ab;
+  --chart-2: #dd9a5c;
+  --chart-3: #6aa5d4;
+  --chart-4: #a8c274;
+  --chart-5: #bb8fc4;
+  --chart-6: #e08c93;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.44);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.58);
+  --glow: rgba(86, 179, 171, 0.13);
+}
+
+/* ===========================================================================
+   Forest Sage — natural, grounded greens with a clay accent.
+   =========================================================================== */
+
+[data-theme="forest-sage"][data-mode="light"] {
+  --bg: #f4f6f2;
+  --bg-subtle: #e9eee4;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f7f9f5;
+  --surface-inverse: #1d2b1f;
+  --overlay: rgba(22, 35, 24, 0.44);
+
+  --border: #dee5d8;
+  --border-strong: #c2ceba;
+  --border-focus: #33553a;
+
+  --text: #1a2a1d;
+  --text-muted: #4d5f4f;
+  --text-subtle: #77876f;
+  --text-inverse: #f4f6f2;
+
+  --primary: #33553a;
+  --primary-hover: #29452f;
+  --primary-active: #1f3524;
+  --primary-soft: #e5ece4;
+  --primary-contrast: #ffffff;
+
+  --accent: #a75f3c;
+  --accent-soft: #f6e9e1;
+  --accent-contrast: #ffffff;
+
+  --success: #34693e;
+  --success-soft: #e4efe3;
+  --warning: #90621a;
+  --warning-soft: #f8eeda;
+  --danger: #9c3733;
+  --danger-soft: #f8e6e4;
+  --info: #2b5f76;
+  --info-soft: #e2eef2;
+  --neutral-soft: #edf0e9;
+
+  --chart-1: #33553a;
+  --chart-2: #a75f3c;
+  --chart-3: #4c7d92;
+  --chart-4: #8a7a3a;
+  --chart-5: #74578a;
+  --chart-6: #a94f52;
+
+  --shadow-xs: 0 1px 2px rgba(24, 40, 27, 0.06);
+  --shadow-sm: 0 1px 3px rgba(24, 40, 27, 0.08), 0 1px 2px rgba(24, 40, 27, 0.04);
+  --shadow-md: 0 4px 14px rgba(24, 40, 27, 0.1), 0 1px 3px rgba(24, 40, 27, 0.05);
+  --shadow-lg: 0 18px 44px rgba(24, 40, 27, 0.15);
+  --glow: rgba(51, 85, 58, 0.09);
+}
+
+[data-theme="forest-sage"][data-mode="dark"] {
+  --bg: #101710;
+  --bg-subtle: #151e15;
+  --surface: #1a251a;
+  --surface-raised: #202e20;
+  --surface-sunken: #131c13;
+  --surface-inverse: #eef2ea;
+  --overlay: rgba(6, 10, 6, 0.62);
+
+  --border: #273627;
+  --border-strong: #3a4d3a;
+  --border-focus: #86b78d;
+
+  --text: #e7efe4;
+  --text-muted: #a6b8a2;
+  --text-subtle: #7b8d78;
+  --text-inverse: #101710;
+
+  --primary: #7fb389;
+  --primary-hover: #93c29c;
+  --primary-active: #a7cfae;
+  --primary-soft: #1c2d1f;
+  --primary-contrast: #0d1a0f;
+
+  --accent: #d78f68;
+  --accent-soft: #332018;
+  --accent-contrast: #1d0f08;
+
+  --success: #79c084;
+  --success-soft: #162b19;
+  --warning: #d9a556;
+  --warning-soft: #302410;
+  --danger: #de8480;
+  --danger-soft: #331b1a;
+  --info: #74aec3;
+  --info-soft: #142831;
+  --neutral-soft: #1f2b1f;
+
+  --chart-1: #7fb389;
+  --chart-2: #d78f68;
+  --chart-3: #74aec3;
+  --chart-4: #c4bb70;
+  --chart-5: #b193c9;
+  --chart-6: #de8480;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.46);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.6);
+  --glow: rgba(127, 179, 137, 0.13);
+}
+
+/* ===========================================================================
+   Warm Sand — warm neutrals with an ink-blue accent. The lowest-contrast
+   background of the set, for people who find cool greys harsh.
+   =========================================================================== */
+
+[data-theme="warm-sand"][data-mode="light"] {
+  --bg: #f7f4ef;
+  --bg-subtle: #efeae1;
+  --surface: #ffffff;
+  --surface-raised: #fffdfa;
+  --surface-sunken: #faf7f2;
+  --surface-inverse: #2c2823;
+  --overlay: rgba(43, 38, 31, 0.44);
+
+  --border: #e6dfd4;
+  --border-strong: #cfc5b6;
+  --border-focus: #2f4a72;
+
+  --text: #262119;
+  --text-muted: #5b5347;
+  --text-subtle: #857c6e;
+  --text-inverse: #f7f4ef;
+
+  --primary: #2f4a72;
+  --primary-hover: #253c5e;
+  --primary-active: #1c2f4a;
+  --primary-soft: #e6ebf3;
+  --primary-contrast: #ffffff;
+
+  --accent: #96612c;
+  --accent-soft: #f5eadc;
+  --accent-contrast: #ffffff;
+
+  --success: #3a6b40;
+  --success-soft: #e6f0e5;
+  --warning: #8f6110;
+  --warning-soft: #f9eed9;
+  --danger: #9e3630;
+  --danger-soft: #f9e6e3;
+  --info: #2b5a7a;
+  --info-soft: #e3edf3;
+  --neutral-soft: #f0ebe3;
+
+  --chart-1: #2f4a72;
+  --chart-2: #96612c;
+  --chart-3: #4f7f5a;
+  --chart-4: #7c5583;
+  --chart-5: #3d7d95;
+  --chart-6: #a8524b;
+
+  --shadow-xs: 0 1px 2px rgba(60, 50, 36, 0.06);
+  --shadow-sm: 0 1px 3px rgba(60, 50, 36, 0.09), 0 1px 2px rgba(60, 50, 36, 0.05);
+  --shadow-md: 0 4px 14px rgba(60, 50, 36, 0.11), 0 1px 3px rgba(60, 50, 36, 0.05);
+  --shadow-lg: 0 18px 44px rgba(60, 50, 36, 0.16);
+  --glow: rgba(150, 97, 44, 0.1);
+}
+
+[data-theme="warm-sand"][data-mode="dark"] {
+  --bg: #17140f;
+  --bg-subtle: #1d1913;
+  --surface: #232019;
+  --surface-raised: #2c281f;
+  --surface-sunken: #1a1712;
+  --surface-inverse: #f4f0e9;
+  --overlay: rgba(8, 7, 5, 0.64);
+
+  --border: #342f25;
+  --border-strong: #4a4335;
+  --border-focus: #c2a97f;
+
+  --text: #f0ebe2;
+  --text-muted: #bab0a0;
+  --text-subtle: #8e8474;
+  --text-inverse: #17140f;
+
+  --primary: #8fb0da;
+  --primary-hover: #a3bfe2;
+  --primary-active: #b6ceea;
+  --primary-soft: #1f2735;
+  --primary-contrast: #101a28;
+
+  --accent: #d6a25e;
+  --accent-soft: #332614;
+  --accent-contrast: #1c1206;
+
+  --success: #7cbe86;
+  --success-soft: #182a19;
+  --warning: #dda956;
+  --warning-soft: #332710;
+  --danger: #e08b83;
+  --danger-soft: #341d1a;
+  --info: #7bb2cf;
+  --info-soft: #152833;
+  --neutral-soft: #2a251d;
+
+  --chart-1: #8fb0da;
+  --chart-2: #d6a25e;
+  --chart-3: #85c193;
+  --chart-4: #c39ac7;
+  --chart-5: #7ec1cd;
+  --chart-6: #e08b83;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.42);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.48);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.62);
+  --glow: rgba(214, 162, 94, 0.12);
+}
+
+/* ===========================================================================
+   Plum Slate — restrained aubergine over cool slate. The most distinctive of
+   the set without tipping into the neon violet it deliberately avoids.
+   =========================================================================== */
+
+[data-theme="plum-slate"][data-mode="light"] {
+  --bg: #f6f4f7;
+  --bg-subtle: #ece8ef;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f9f7fa;
+  --surface-inverse: #2a2233;
+  --overlay: rgba(35, 27, 43, 0.44);
+
+  --border: #e3dde8;
+  --border-strong: #c9c0d1;
+  --border-focus: #59406b;
+
+  --text: #221b29;
+  --text-muted: #564d5f;
+  --text-subtle: #82778c;
+  --text-inverse: #f6f4f7;
+
+  --primary: #59406b;
+  --primary-hover: #493457;
+  --primary-active: #3a2945;
+  --primary-soft: #ece6f0;
+  --primary-contrast: #ffffff;
+
+  --accent: #386b74;
+  --accent-soft: #e0eef0;
+  --accent-contrast: #ffffff;
+
+  --success: #35693f;
+  --success-soft: #e4efe4;
+  --warning: #8d6212;
+  --warning-soft: #f8eeda;
+  --danger: #9d3345;
+  --danger-soft: #f9e5e9;
+  --info: #2f5a86;
+  --info-soft: #e4ecf5;
+  --neutral-soft: #efecf2;
+
+  --chart-1: #59406b;
+  --chart-2: #386b74;
+  --chart-3: #8d6212;
+  --chart-4: #4d6f9c;
+  --chart-5: #6c8348;
+  --chart-6: #a34a5c;
+
+  --shadow-xs: 0 1px 2px rgba(38, 28, 46, 0.06);
+  --shadow-sm: 0 1px 3px rgba(38, 28, 46, 0.09), 0 1px 2px rgba(38, 28, 46, 0.04);
+  --shadow-md: 0 4px 14px rgba(38, 28, 46, 0.1), 0 1px 3px rgba(38, 28, 46, 0.05);
+  --shadow-lg: 0 18px 44px rgba(38, 28, 46, 0.16);
+  --glow: rgba(89, 64, 107, 0.1);
+}
+
+[data-theme="plum-slate"][data-mode="dark"] {
+  --bg: #14111a;
+  --bg-subtle: #1a1621;
+  --surface: #201b29;
+  --surface-raised: #282232;
+  --surface-sunken: #181420;
+  --surface-inverse: #f1eef4;
+  --overlay: rgba(7, 5, 10, 0.64);
+
+  --border: #302a3c;
+  --border-strong: #453d55;
+  --border-focus: #a992c0;
+
+  --text: #ece8f1;
+  --text-muted: #b3a9c0;
+  --text-subtle: #877d95;
+  --text-inverse: #14111a;
+
+  --primary: #a98cc4;
+  --primary-hover: #b89fd0;
+  --primary-active: #c7b2db;
+  --primary-soft: #241d2e;
+  --primary-contrast: #150f1c;
+
+  --accent: #6fb3ba;
+  --accent-soft: #12292b;
+  --accent-contrast: #08191b;
+
+  --success: #77c085;
+  --success-soft: #172b1a;
+  --warning: #d9a655;
+  --warning-soft: #312512;
+  --danger: #dd8291;
+  --danger-soft: #331a20;
+  --info: #7ba9d8;
+  --info-soft: #172436;
+  --neutral-soft: #262032;
+
+  --chart-1: #a98cc4;
+  --chart-2: #6fb3ba;
+  --chart-3: #d9a655;
+  --chart-4: #7ba9d8;
+  --chart-5: #a2bd76;
+  --chart-6: #dd8291;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.42);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.48);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.52);
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.62);
+  --glow: rgba(169, 140, 196, 0.13);
+}
+
+/* ===========================================================================
+   Graphite Copper — near-monochrome with a single copper accent. The most
+   restrained option: everything that is not a status signal is grey.
+   =========================================================================== */
+
+[data-theme="graphite-copper"][data-mode="light"] {
+  --bg: #f5f5f6;
+  --bg-subtle: #eaeaec;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f8f8f9;
+  --surface-inverse: #24262a;
+  --overlay: rgba(28, 30, 34, 0.44);
+
+  --border: #e1e2e5;
+  --border-strong: #c5c7cc;
+  --border-focus: #3c4046;
+
+  --text: #1c1e22;
+  --text-muted: #52565d;
+  --text-subtle: #7c8189;
+  --text-inverse: #f5f5f6;
+
+  --primary: #3c4046;
+  --primary-hover: #2e3237;
+  --primary-active: #212429;
+  --primary-soft: #ebecee;
+  --primary-contrast: #ffffff;
+
+  --accent: #a35c33;
+  --accent-soft: #f6e9e1;
+  --accent-contrast: #ffffff;
+
+  --success: #35683f;
+  --success-soft: #e5efe6;
+  --warning: #8c6111;
+  --warning-soft: #f8eeda;
+  --danger: #9d3630;
+  --danger-soft: #f9e6e4;
+  --info: #2c5b7c;
+  --info-soft: #e3edf3;
+  --neutral-soft: #eeeef0;
+
+  --chart-1: #3c4046;
+  --chart-2: #a35c33;
+  --chart-3: #4a7286;
+  --chart-4: #5f7a4c;
+  --chart-5: #7a5f86;
+  --chart-6: #a6524d;
+
+  --shadow-xs: 0 1px 2px rgba(24, 26, 30, 0.06);
+  --shadow-sm: 0 1px 3px rgba(24, 26, 30, 0.09), 0 1px 2px rgba(24, 26, 30, 0.04);
+  --shadow-md: 0 4px 14px rgba(24, 26, 30, 0.1), 0 1px 3px rgba(24, 26, 30, 0.05);
+  --shadow-lg: 0 18px 44px rgba(24, 26, 30, 0.16);
+  --glow: rgba(163, 92, 51, 0.1);
+}
+
+[data-theme="graphite-copper"][data-mode="dark"] {
+  --bg: #141517;
+  --bg-subtle: #191b1d;
+  --surface: #1f2124;
+  --surface-raised: #26292d;
+  --surface-sunken: #171819;
+  --surface-inverse: #f0f0f1;
+  --overlay: rgba(6, 7, 8, 0.64);
+
+  --border: #2d3034;
+  --border-strong: #414549;
+  --border-focus: #b6bac0;
+
+  --text: #ecedee;
+  --text-muted: #b0b4b9;
+  --text-subtle: #83888e;
+  --text-inverse: #141517;
+
+  --primary: #b9bec4;
+  --primary-hover: #c9ced3;
+  --primary-active: #d8dce0;
+  --primary-soft: #24272b;
+  --primary-contrast: #16181a;
+
+  --accent: #d1875a;
+  --accent-soft: #322015;
+  --accent-contrast: #1b0f07;
+
+  --success: #78bf83;
+  --success-soft: #172a19;
+  --warning: #d9a655;
+  --warning-soft: #312511;
+  --danger: #de8480;
+  --danger-soft: #331b1a;
+  --info: #77aed0;
+  --info-soft: #152834;
+  --neutral-soft: #26292d;
+
+  --chart-1: #b9bec4;
+  --chart-2: #d1875a;
+  --chart-3: #77aed0;
+  --chart-4: #9dbd7f;
+  --chart-5: #b394c4;
+  --chart-6: #de8480;
+
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.44);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 6px 18px rgba(0, 0, 0, 0.54);
+  --shadow-lg: 0 22px 52px rgba(0, 0, 0, 0.64);
+  --glow: rgba(209, 135, 90, 0.13);
+}

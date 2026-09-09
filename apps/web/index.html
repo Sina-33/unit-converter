@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="AgentOS — an AI operations platform where autonomous agents research, verify and report on real business objectives."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>AgentOS</title>
+    <script>
+      // Applied before first paint so the chosen theme never flashes the
+      // default palette on load. Kept inline and tiny for the same reason.
+      (function () {
+        try {
+          var stored = localStorage.getItem("agentos.theme");
+          if (stored) document.documentElement.dataset.theme = stored;
+          var lang = localStorage.getItem("agentos.language");
+          if (lang) document.documentElement.lang = lang;
+        } catch (_) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

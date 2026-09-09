@@ -19,6 +19,7 @@ from langchain_core.tools import tool
 from langgraph.runtime import get_runtime
 
 from agentos_agent.context import MissionContext
+from agentos_agent.retrieval.store import KnowledgeStore
 from agentos_agent.tools.registry import ToolRegistry, ToolSpec, guarded
 
 log = logging.getLogger(__name__)
@@ -101,8 +102,19 @@ def _context() -> MissionContext:
 
 
 def build_research_tools(
-    registry: ToolRegistry, *, provider: WebSearchProvider | None
+    registry: ToolRegistry,
+    *,
+    provider: WebSearchProvider | None,
+    store: KnowledgeStore | None = None,
 ) -> None:
+    """Register the research tool.
+
+    `store` is optional so the tool can be built in tests without a database;
+    when present, every external finding is persisted as evidence with
+    source_kind='external', which is what keeps external and internal
+    provenance distinguishable in the product rather than only in a prompt.
+    """
+
     @tool(RESEARCH_SPEC.name, description=RESEARCH_SPEC.description)
     @guarded(RESEARCH_SPEC, _context)
     async def web_research(
@@ -139,6 +151,19 @@ def build_research_tools(
 
         if not hits:
             return f"No web results were found for {query!r}."
+
+        if store is not None:
+            for hit in hits:
+                try:
+                    await store.record_external_evidence(
+                        mission_id=context.mission_id,
+                        workspace_id=context.workspace_id,
+                        url=hit.url,
+                        title=hit.title,
+                        excerpt=hit.snippet,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("failed to record external evidence: %s", exc)
 
         lines = [
             f"EXTERNAL web results for {query!r}. These are public sources, NOT company "

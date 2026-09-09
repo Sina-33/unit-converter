@@ -1,0 +1,40 @@
+# Direct dependencies of the AgentOS agent runtime.
+#
+# This file lists what the runtime actually imports. The pinned, fully-resolved
+# set lives in requirements.lock.txt, which is generated from this file with:
+#
+#     make lock
+#
+# Never edit the lock by hand: an unresolved transitive pin is how a container
+# build stops matching what the tests ran against.
+
+# --- Deep Agents / LangGraph -------------------------------------------------
+# The official LangChain Deep Agents package. This is the runtime AgentOS
+# instantiates in agents/supervisor.py; the version is pinned because the
+# create_deep_agent surface is still evolving.
+deepagents==0.7.13
+langgraph==1.2.11
+langgraph-checkpoint-postgres==3.1.2
+langchain==1.4.0
+langchain-core==1.6.2
+langchain-openai==1.1.2
+langchain-mcp-adapters==0.3.2
+
+# --- Service -----------------------------------------------------------------
+fastapi==0.121.2
+uvicorn[standard]==0.42.0
+httpx==0.28.1
+
+# --- Data --------------------------------------------------------------------
+psycopg[binary,pool]==3.3.5
+boto3==1.42.11
+
+# --- Ingestion ---------------------------------------------------------------
+pypdf==6.18.0
+python-docx==1.2.0
+pytesseract==0.3.13
+pdf2image==1.17.0
+pillow==12.3.0
+
+# --- Deliverables ------------------------------------------------------------
+reportlab==4.4.6

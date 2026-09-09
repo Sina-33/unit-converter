@@ -56,8 +56,21 @@ log = logging.getLogger(__name__)
 KNOWLEDGE_TOOLS = ["search_knowledge_base", "fetch_passage", "list_documents"]
 RESEARCH_TOOLS = ["web_research", "current_date"]
 ANALYSIS_TOOLS = ["search_knowledge_base", "fetch_passage", "calculator", "current_date"]
-VERIFICATION_TOOLS = ["search_knowledge_base", "fetch_passage", "calculator"]
-REPORT_TOOLS = ["search_knowledge_base", "fetch_passage", "calculator", "current_date"]
+VERIFICATION_TOOLS = [
+    "search_knowledge_base",
+    "fetch_passage",
+    "calculator",
+    "list_mission_evidence",
+    "record_claim_verification",
+]
+REPORT_TOOLS = [
+    "search_knowledge_base",
+    "fetch_passage",
+    "calculator",
+    "current_date",
+    "list_mission_evidence",
+    "publish_report",
+]
 
 
 def build_subagents(
@@ -197,7 +210,17 @@ def create_supervisor(
             # The supervisor delegates retrieval rather than doing it, but keeps
             # the cheap read-only tools so a simple question does not require a
             # full sub-agent round trip.
-            if name in {"list_documents", "search_knowledge_base", "calculator", "current_date"}
+            if name
+            in {
+                "list_documents",
+                "search_knowledge_base",
+                "calculator",
+                "current_date",
+                "list_mission_evidence",
+                # The supervisor can publish directly, so a mission that needs
+                # a short deliverable does not require a full delegation round.
+                "publish_report",
+            }
         ]
     )
 

@@ -68,6 +68,33 @@ type CreateWorkspaceInput struct {
 	Settings       domain.WorkspaceSettings
 }
 
+// UpdateSettings changes a workspace's agent policy: whether missions may use
+// external research, and whether an outbound call still requires human
+// approval. Only PermWorkspaceWrite holders (admin/owner) may change it — a
+// member launching missions must not also be able to widen what they run.
+func (s *TenancyService) UpdateSettings(ctx context.Context, user *domain.User, scope Scope, settings domain.WorkspaceSettings) (*domain.Workspace, error) {
+	if err := scope.Require(domain.PermWorkspaceWrite); err != nil {
+		return nil, err
+	}
+	ws, err := s.tenancy.UpdateSettings(ctx, scope.Workspace.ID, settings)
+	if err != nil {
+		return nil, err
+	}
+	s.audit.Record(ctx, AuditEntry{
+		OrganizationID: &scope.Workspace.OrganizationID,
+		WorkspaceID:    &scope.Workspace.ID,
+		ActorUserID:    &user.ID,
+		Action:         "workspace.settings_updated",
+		ResourceType:   "workspace",
+		ResourceID:     scope.Workspace.ID.String(),
+		Metadata: map[string]any{
+			"allow_external_research":       settings.AllowExternalResearch,
+			"require_approval_for_external": settings.RequireApprovalForExternal,
+		},
+	})
+	return ws, nil
+}
+
 func (s *TenancyService) CreateWorkspace(ctx context.Context, user *domain.User, in CreateWorkspaceInput) (*domain.Workspace, error) {
 	role, err := s.tenancy.RoleFor(ctx, in.OrganizationID, user.ID)
 	if err != nil {

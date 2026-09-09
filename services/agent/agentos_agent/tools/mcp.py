@@ -150,3 +150,118 @@ def servers_from_config(raw: list[dict[str, Any]] | None) -> list[MCPServerConfi
         except (KeyError, TypeError, ValueError) as exc:
             log.warning("ignoring malformed MCP server config: %s", exc)
     return servers
+
+
+async def load_workspace_servers(pool, workspace_id) -> list[MCPServerConfig]:
+    """Read a workspace's enabled MCP servers from the control plane's tables.
+
+    The Go service owns writes to `mcp_servers` — authorization, validation and
+    audit all live there. This is a read of the resulting configuration, scoped
+    to one workspace in the WHERE clause, so a mission can never pick up another
+    tenant's tool servers or their credentials.
+    """
+    from psycopg.rows import dict_row
+
+    async with pool.connection() as conn:
+        async with conn.cursor(row_factory=dict_row) as cur:
+            await cur.execute(
+                """
+                SELECT id, name, transport, url, headers, allowed_tools, timeout_seconds
+                FROM mcp_servers
+                WHERE workspace_id = %s AND enabled
+                ORDER BY name
+                """,
+                (workspace_id,),
+            )
+            rows = await cur.fetchall()
+
+    return servers_from_config(
+        [
+            {
+                "name": row["name"],
+                "transport": row["transport"],
+                "url": row["url"],
+                "headers": row["headers"] or {},
+                "allowed_tools": list(row["allowed_tools"] or []),
+                "timeout_seconds": row["timeout_seconds"],
+            }
+            for row in rows
+        ]
+    )
+
+
+async def probe_server(pool, workspace_id, server_id) -> tuple[str, str, list[dict[str, Any]]]:
+    """Connect to one configured server and enumerate its tools.
+
+    Returns (status, detail, tools). Used by the control plane's "test
+    connection" action: discovery has to happen in the process that speaks MCP,
+    and the result is recorded by the service that owns the configuration.
+    """
+    from psycopg.rows import dict_row
+
+    async with pool.connection() as conn:
+        async with conn.cursor(row_factory=dict_row) as cur:
+            await cur.execute(
+                """
+                SELECT name, transport, url, headers, allowed_tools, timeout_seconds
+                FROM mcp_servers WHERE id = %s AND workspace_id = %s
+                """,
+                (server_id, workspace_id),
+            )
+            row = await cur.fetchone()
+
+    if row is None:
+        return "not_found", "That integration does not exist in this workspace.", []
+
+    config = servers_from_config(
+        [
+            {
+                "name": row["name"],
+                "transport": row["transport"],
+                "url": row["url"],
+                "headers": row["headers"] or {},
+                "allowed_tools": list(row["allowed_tools"] or []),
+                "timeout_seconds": row["timeout_seconds"],
+            }
+        ]
+    )
+    if not config:
+        return "misconfigured", "The integration configuration is not usable.", []
+
+    server = config[0]
+    try:
+        from langchain_mcp_adapters.client import MultiServerMCPClient
+
+        client = MultiServerMCPClient({server.name: server.to_client_config()})
+        tools = await client.get_tools(server_name=server.name)
+    except Exception as exc:  # noqa: BLE001 - transport errors are provider-specific
+        log.warning("MCP probe failed for %r: %s", server.name, exc)
+        return "unreachable", f"{type(exc).__name__}: {exc}"[:300], []
+
+    discovered = [
+        {
+            "name": tool.name,
+            "description": (tool.description or "")[:1000],
+            "input_schema": getattr(tool, "args_schema", None) and _schema_of(tool),
+        }
+        for tool in tools
+        if not server.allowed_tools or tool.name in server.allowed_tools
+    ]
+    return "connected", "", discovered
+
+
+def _schema_of(tool) -> dict[str, Any] | None:
+    """Best-effort JSON schema for a discovered tool's arguments."""
+    schema = getattr(tool, "args_schema", None)
+    if schema is None:
+        return None
+    if isinstance(schema, dict):
+        return schema
+    for attribute in ("model_json_schema", "schema"):
+        getter = getattr(schema, attribute, None)
+        if callable(getter):
+            try:
+                return getter()
+            except Exception:  # noqa: BLE001
+                return None
+    return None

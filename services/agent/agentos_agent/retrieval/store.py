@@ -203,6 +203,118 @@ class KnowledgeStore:
             )
         return len(chunks)
 
+    async def record_evidence(
+        self,
+        *,
+        mission_id: UUID,
+        workspace_id: UUID,
+        chunks: list[RetrievedChunk],
+        excerpt_chars: int = 1200,
+    ) -> list[UUID]:
+        """Persist the passages a mission actually relied on.
+
+        Evidence is a snapshot, not a pointer. The excerpt and locator are
+        copied here so a citation still resolves after the document is
+        re-indexed under a new embedding model or the chunk boundaries move —
+        a citation that silently changes what it points at is worse than one
+        that is missing.
+
+        The insert is idempotent per (mission, chunk): the same passage
+        returned by three retrieval rounds is one piece of evidence, not three.
+        """
+        if not chunks:
+            return []
+
+        ids: list[UUID] = []
+        async with self._pool.connection() as conn, conn.transaction():
+            async with conn.cursor(row_factory=dict_row) as cur:
+                for chunk in chunks:
+                    await cur.execute(
+                        """
+                        WITH existing AS (
+                            SELECT id FROM evidence
+                            WHERE mission_id = %(mission)s AND chunk_id = %(chunk)s
+                            LIMIT 1
+                        ), inserted AS (
+                            INSERT INTO evidence
+                                (mission_id, workspace_id, source_kind, chunk_id, document_id,
+                                 document_version_id, filename, page_start, page_end, section,
+                                 excerpt, retrieval_score)
+                            SELECT %(mission)s, %(workspace)s, 'internal', %(chunk)s,
+                                   %(document)s, %(version)s, %(filename)s, %(page_start)s,
+                                   %(page_end)s, %(section)s, %(excerpt)s, %(score)s
+                            WHERE NOT EXISTS (SELECT 1 FROM existing)
+                            RETURNING id
+                        )
+                        SELECT id FROM inserted UNION ALL SELECT id FROM existing
+                        """,
+                        {
+                            "mission": mission_id,
+                            "workspace": workspace_id,
+                            "chunk": chunk.chunk_id,
+                            "document": chunk.document_id,
+                            "version": chunk.document_version_id,
+                            "filename": chunk.filename,
+                            "page_start": chunk.page_start,
+                            "page_end": chunk.page_end,
+                            "section": chunk.section,
+                            "excerpt": chunk.content[:excerpt_chars],
+                            "score": chunk.rerank_score
+                            if chunk.rerank_score is not None
+                            else chunk.vector_score,
+                        },
+                    )
+                    row = await cur.fetchone()
+                    if row is not None:
+                        ids.append(row["id"])
+        return ids
+
+    async def record_external_evidence(
+        self,
+        *,
+        mission_id: UUID,
+        workspace_id: UUID,
+        url: str,
+        title: str,
+        excerpt: str,
+    ) -> UUID | None:
+        """Persist one external research finding.
+
+        Stored with source_kind='external' and a URL rather than a document
+        locator, so the product can never present a web result as something a
+        company document said.
+        """
+        if not url:
+            return None
+        async with self._pool.connection() as conn:
+            async with conn.cursor(row_factory=dict_row) as cur:
+                await cur.execute(
+                    """
+                    WITH existing AS (
+                        SELECT id FROM evidence
+                        WHERE mission_id = %(mission)s AND url = %(url)s
+                        LIMIT 1
+                    ), inserted AS (
+                        INSERT INTO evidence
+                            (mission_id, workspace_id, source_kind, url, title, excerpt)
+                        SELECT %(mission)s, %(workspace)s, 'external', %(url)s,
+                               %(title)s, %(excerpt)s
+                        WHERE NOT EXISTS (SELECT 1 FROM existing)
+                        RETURNING id
+                    )
+                    SELECT id FROM inserted UNION ALL SELECT id FROM existing
+                    """,
+                    {
+                        "mission": mission_id,
+                        "workspace": workspace_id,
+                        "url": url,
+                        "title": title[:500],
+                        "excerpt": excerpt[:4000],
+                    },
+                )
+                row = await cur.fetchone()
+        return row["id"] if row else None
+
     async def mark_failed(self, document_version_id: UUID, detail: str) -> None:
         """Record a parse or embed failure so the UI can show why, and so a
         stuck version is distinguishable from one still in flight."""

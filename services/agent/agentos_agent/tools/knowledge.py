@@ -107,6 +107,19 @@ def build_knowledge_tools(
             top_k=max(1, min(top_k, 15)),
         )
 
+        # Everything the agent is about to reason over becomes citable
+        # evidence. Recording happens here rather than at report time because
+        # by then the passage text has passed through a model, and a citation
+        # has to point at what was actually retrieved.
+        try:
+            await store.record_evidence(
+                mission_id=context.mission_id,
+                workspace_id=context.workspace_id,
+                chunks=result.results,
+            )
+        except Exception as exc:  # noqa: BLE001 - evidence is not worth a failed mission
+            log.warning("failed to record evidence for mission %s: %s", context.mission_id, exc)
+
         if not result.results:
             return (
                 "No matching passages were found in the workspace knowledge base. "

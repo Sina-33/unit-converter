@@ -11,6 +11,7 @@ import (
 	"github.com/sina-33/agentos/services/api/internal/auth"
 	"github.com/sina-33/agentos/services/api/internal/config"
 	"github.com/sina-33/agentos/services/api/internal/eventstream"
+	"github.com/sina-33/agentos/services/api/internal/platform/objectstore"
 	"github.com/sina-33/agentos/services/api/internal/platform/pg"
 	"github.com/sina-33/agentos/services/api/internal/repo"
 	"github.com/sina-33/agentos/services/api/internal/service"
@@ -24,6 +25,7 @@ type testEnv struct {
 	server *httptest.Server
 	db     *pg.DB
 	agent  *fakeAgent
+	store  *objectstore.MemoryStore
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -45,6 +47,15 @@ func newTestEnv(t *testing.T) *testEnv {
 
 	agent := newFakeAgent()
 	missionSvc := service.NewMissionService(db, agent, audit)
+
+	// In-memory object storage: the S3 client is exercised by the compose
+	// deployment and by the storage integration test, and every behaviour the
+	// API tests care about (keys, sizes, missing objects) is identical here.
+	store := objectstore.NewMemory()
+	documentSvc := service.NewDocumentService(db, store, agent, audit, log, cfg.MaxUploadBytes)
+	insightSvc := service.NewInsightService(db, store, audit)
+	integrationSvc := service.NewIntegrationService(db, agent, audit)
+	adminSvc := service.NewAdminService(db, store, agent, nil)
 	// Polling rather than Redis: the stream's correctness must not depend on a
 	// cache being present, and this exercises the degraded path too.
 	streams := eventstream.NewReader(
@@ -54,10 +65,22 @@ func newTestEnv(t *testing.T) *testEnv {
 	)
 	streams.MaxIdle = 100 * time.Millisecond
 
-	handler := httptransport.NewServer(cfg, log, db, authSvc, tenancySvc, missionSvc, streams).Handler()
+	handler := httptransport.NewServer(httptransport.Dependencies{
+		Config:       cfg,
+		Log:          log,
+		DB:           db,
+		Auth:         authSvc,
+		Tenancy:      tenancySvc,
+		Missions:     missionSvc,
+		Documents:    documentSvc,
+		Insights:     insightSvc,
+		Integrations: integrationSvc,
+		Admin:        adminSvc,
+		Streams:      streams,
+	}).Handler()
 	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	return &testEnv{t: t, server: srv, db: db, agent: agent}
+	return &testEnv{t: t, server: srv, db: db, agent: agent, store: store}
 }
 
 type apiResponse struct {

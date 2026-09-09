@@ -124,6 +124,43 @@ func (s *Server) handleCurrentWorkspace(w http.ResponseWriter, r *http.Request) 
 	})
 }
 
+type updateWorkspaceSettingsRequest struct {
+	AllowExternalResearch      bool     `json:"allow_external_research"`
+	RequireApprovalForExternal bool     `json:"require_approval_for_external"`
+	EnabledTools               []string `json:"enabled_tools"`
+}
+
+// handleUpdateWorkspaceSettings changes the workspace's agent policy — the
+// server-side ceiling every mission request is checked against. Mounted
+// behind requirePermission(PermWorkspaceWrite): a member cannot grant their
+// own missions a capability the workspace does not have.
+func (s *Server) handleUpdateWorkspaceSettings(w http.ResponseWriter, r *http.Request) {
+	scope, _ := service.ScopeFromContext(r.Context())
+
+	var req updateWorkspaceSettingsRequest
+	if err := decodeJSON(r, maxJSONBody, &req); err != nil {
+		writeError(w, r, s.log, err)
+		return
+	}
+
+	ws, err := s.tenancy.UpdateSettings(r.Context(), service.UserFromContext(r.Context()), scope,
+		domain.WorkspaceSettings{
+			AllowExternalResearch:      req.AllowExternalResearch,
+			RequireApprovalForExternal: req.RequireApprovalForExternal,
+			EnabledTools:               req.EnabledTools,
+		})
+	if err != nil {
+		writeError(w, r, s.log, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"workspace": workspaceResponse{
+			ID: ws.ID.String(), Slug: ws.Slug, Name: ws.Name, Settings: ws.Settings,
+		},
+		"role": string(scope.Role),
+	})
+}
+
 // handleListAuditLog serves the organization's audit trail. It is mounted
 // behind requirePermission(PermAuditRead), so the handler itself does not
 // re-check the role; it only scopes the query to the resolved tenant.

@@ -1,15 +1,99 @@
-# Unit Converter
+# AgentOS
 
-This is simple unit converter
+An AI operations platform for businesses: a user states an objective, attaches
+documents or selects company knowledge, and an autonomous agent decides how to
+do the work — planning, delegating to specialists, retrieving evidence,
+verifying claims and producing a cited deliverable.
 
-![Unit Converter Image](./src/assets/images/converter_ss.gif)
+> **Status: in progress.** This repository is being built incrementally, and
+> this README documents only what is actually implemented and tested. Nothing
+> below is aspirational. See [Roadmap](#roadmap) for what is not built yet.
 
-## Installation
+## Architecture
 
-```bash
-npm install
+```
+React + TypeScript web app          (not yet built)
+        |  HTTPS / REST / SSE
+Go control plane  services/api      (auth, tenancy, RBAC — implemented)
+        |  authenticated internal API + events
+Python agent runtime  services/agent (Deep Agents + LangGraph — not yet built)
+        |
+PostgreSQL + pgvector | Redis | S3-compatible object storage
 ```
 
-## License
+Go is the primary application backend: it owns identity, tenancy,
+authorization, mission lifecycle, document metadata, event persistence and the
+SSE gateway. Python exists only because the Deep Agents / LangGraph runtime
+lives in that ecosystem; it is not a backend that Go proxies to.
 
-[Sina Mohammadi](https://github.com/Sina-33)
+## What works today
+
+**Database schema** (`migrations/`) — verified against PostgreSQL 16 with
+pgvector 0.6:
+
+- Identity and tenancy: users, organizations, members with a DB-level role
+  enum, workspaces, hashed refresh tokens with rotation families.
+- Knowledge base: documents, immutable versions (re-upload creates a version so
+  existing citations keep pointing at the text they were drawn from),
+  pages, structure-aware chunks carrying page range and heading path, and
+  embeddings in a separate model-keyed table so re-indexing under a new
+  embedding model is additive rather than destructive.
+- Retrieval is hybrid by construction: an HNSW index over
+  `vector_cosine_ops` for semantic search, and a generated `tsvector` column
+  with a GIN index for lexical search. The generated column cannot drift out of
+  sync with the content it indexes.
+- Mission execution: plans, agent runs (self-referencing for sub-agent trees),
+  tool calls, retrieval runs recording the full agentic round (rewrite,
+  sub-queries, fusion, rerank, sufficiency), per-result rank provenance,
+  evidence snapshots, claims and claim verifications, approvals keyed by
+  LangGraph interrupt id, reports, artifacts, an append-only event log with a
+  per-mission sequence for SSE resume, audit logs and usage records.
+
+**Go control plane** (`services/api/`):
+
+- Typed domain errors mapped to HTTP status without leaking causes to clients.
+- Fail-closed RBAC: an unregistered permission is owner-only by default.
+- argon2id password hashing (OWASP parameters, encoded per-hash so they can be
+  raised later) and HS256 access tokens with the signing method pinned against
+  alg-confusion attacks.
+- Refresh tokens stored only as SHA-256 hashes, rotated on every use, with
+  reuse detection that revokes the entire rotation family.
+- Access tokens carry no role: authorization is re-read from the database on
+  every request, so revoking a membership takes effect immediately rather than
+  at token expiry.
+- Tenant isolation enforced in exactly one place — `TenancyService.ResolveScope`
+  joins workspace to membership, so an unauthorized workspace id is
+  indistinguishable from a nonexistent one and no handler can forget the check.
+- Transport: request/correlation ids, context-aware structured logging, panic
+  recovery, CORS allowlist that never reflects an unknown origin, security
+  headers, per-key token-bucket rate limiting with bounded memory, bounded
+  request timeouts, strict JSON decoding that rejects unknown fields, and
+  graceful shutdown.
+- Audit trail written on a bounded background worker with keyset pagination.
+
+## Tests
+
+Integration tests run against a real PostgreSQL instance, each on its own
+freshly migrated database. They cover cross-tenant access denial, role
+escalation refusal, login user-enumeration resistance, refresh rotation and
+reuse detection, unknown-field rejection, CORS origin refusal and audit RBAC.
+
+```bash
+createdb agentos    # or point at any PostgreSQL 16+ with pgvector
+export AGENTOS_TEST_DATABASE_URL="postgres://user:pass@localhost:5432/postgres?sslmode=disable"
+export AGENTOS_MIGRATIONS_DIR="$PWD/migrations"
+cd services/api && go test -race ./...
+```
+
+Without `AGENTOS_TEST_DATABASE_URL` the integration tests skip and the unit
+tests still run.
+
+## Roadmap
+
+Not yet implemented, in build order: document ingestion and chunking,
+embeddings and indexing, hybrid retrieval with fusion and reranking, the
+official Deep Agents supervisor and specialist sub-agents, the tool registry
+and MCP integration, agent-controlled iterative retrieval, the verification
+agent, LangGraph checkpointing and human-in-the-loop, the SSE event pipeline,
+report and artifact generation, the React product interface with i18n and
+themes, the evaluation harness, and Docker deployment.

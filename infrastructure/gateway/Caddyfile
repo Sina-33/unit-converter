@@ -1,0 +1,31 @@
+# AgentOS gateway.
+#
+# One entry point for the whole product: the SPA and the Go API are both
+# behind this host, so the browser only ever talks to one origin. AGENTOS_DOMAIN
+# is ":8080" (plain HTTP, the default) or a real hostname for automatic HTTPS.
+
+{$AGENTOS_DOMAIN} {
+	encode gzip zstd
+
+	# Uploads and long-lived SSE streams need headroom beyond Caddy's defaults.
+	request_body {
+		max_size 60MB
+	}
+
+	@api path /api/*
+	handle @api {
+		reverse_proxy api:8080 {
+			flush_interval -1
+		}
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+	}
+}

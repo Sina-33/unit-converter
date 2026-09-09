@@ -1,4 +1,3 @@
->
 name: agentos
 
 # AgentOS — full stack.
@@ -31,7 +30,6 @@ services:
     # Not published to the host network by default — only other containers on
     # agentos-internal can reach it. See ADVANCED: EXPOSING INFRASTRUCTURE
     # PORTS in .env.example to open it for a local psql session.
-    ports: !reset []
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-agentos} -d ${POSTGRES_DB:-agentos}"]
       interval: 10s
@@ -150,7 +148,7 @@ services:
       # requests from.
       AGENTOS_PUBLIC_ORIGINS: ${AGENTOS_PUBLIC_ORIGINS:-http://localhost:3333}
     healthcheck:
-      test: ["/usr/local/bin/agentos-api", "healthcheck"]
+      test: ["CMD", "/usr/local/bin/agentos-api", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -198,7 +196,6 @@ services:
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
     # Not published to the host: only the Go API calls this, over the
     # internal network, with every request HMAC-signed.
-    ports: !reset []
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8090/healthz"]
       interval: 10s

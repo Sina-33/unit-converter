@@ -364,3 +364,26 @@ class KnowledgeStore:
             version=row["version"],
             **scores,
         )
+
+    async def list_documents(self, *, workspace_id: UUID) -> list[dict]:
+        """Inventory of indexed documents, for the agent's list_documents tool.
+
+        Only indexed versions are listed: a document still parsing is not yet
+        searchable, and implying otherwise would make the agent conclude the
+        knowledge base lacks content it is about to gain.
+        """
+        return await self._fetch_all(
+            """
+            SELECT d.filename, d.mime_type, v.version, v.page_count,
+                   count(c.id) AS chunk_count
+            FROM documents d
+            JOIN document_versions v ON v.document_id = d.id
+            LEFT JOIN document_chunks c ON c.document_version_id = v.id
+            WHERE d.workspace_id = %(workspace)s
+              AND d.deleted_at IS NULL
+              AND v.status = 'indexed'
+            GROUP BY d.filename, d.mime_type, v.version, v.page_count
+            ORDER BY d.filename
+            """,
+            {"workspace": workspace_id},
+        )

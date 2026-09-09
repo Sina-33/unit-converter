@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentos.dev/contracts/v1/mission_resume_request.json",
+  "title": "MissionResumeRequest",
+  "description": "Resume a mission paused on a human-in-the-loop interrupt. Execution continues from the checkpoint; it does not restart.",
+  "type": "object",
+  "required": ["contract_version", "mission_id", "thread_id", "interrupt_id", "decision"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "integer", "const": 1},
+    "mission_id": {"type": "string", "format": "uuid"},
+    "thread_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "interrupt_id": {"type": "string", "minLength": 1, "maxLength": 200},
+    "decision": {"enum": ["approve", "reject", "edit"]},
+    "message": {
+      "type": "string",
+      "maxLength": 4000,
+      "description": "Reason shown to the agent. Meaningful for reject."
+    },
+    "edited_args": {
+      "type": "object",
+      "description": "Replacement tool arguments. Required when decision is edit."
+    }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"decision": {"const": "edit"}}, "required": ["decision"]},
+      "then": {"required": ["edited_args"]}
+    }
+  ]
+}

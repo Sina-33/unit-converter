@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentos.dev/contracts/v1/agent_event.json",
+  "title": "AgentEvent",
+  "description": "One execution event. Emitted by the agent runtime, persisted to PostgreSQL and republished to browsers over SSE. Every event corresponds to something the execution engine actually did; there are no synthetic progress events.",
+  "type": "object",
+  "required": ["contract_version", "mission_id", "seq", "type", "created_at"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "integer", "const": 1},
+    "mission_id": {"type": "string", "format": "uuid"},
+    "seq": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Per-mission monotonic sequence. Doubles as the SSE event id, so a client reconnecting with Last-Event-ID resumes exactly where it left off."
+    },
+    "type": {
+      "enum": [
+        "mission.started",
+        "mission.updated",
+        "plan.created",
+        "plan.updated",
+        "step.started",
+        "step.completed",
+        "step.failed",
+        "subagent.started",
+        "subagent.completed",
+        "subagent.failed",
+        "tool.started",
+        "tool.completed",
+        "tool.failed",
+        "retrieval.started",
+        "retrieval.completed",
+        "verification.started",
+        "verification.completed",
+        "approval.required",
+        "approval.resolved",
+        "mission.replanned",
+        "report.started",
+        "report.completed",
+        "mission.completed",
+        "mission.cancelled",
+        "mission.failed"
+      ]
+    },
+    "agent_run_id": {"type": ["string", "null"], "format": "uuid"},
+    "payload": {
+      "type": "object",
+      "description": "Type-specific detail. Deliberately open: adding a field to one event type must not break a consumer. Never contains chain-of-thought — only operational state such as agent name, tool name, query, source counts, durations and structured results."
+    },
+    "created_at": {"type": "string", "format": "date-time"}
+  }
+}

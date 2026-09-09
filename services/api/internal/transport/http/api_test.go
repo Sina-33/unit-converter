@@ -10,7 +10,9 @@ import (
 
 	"github.com/sina-33/agentos/services/api/internal/auth"
 	"github.com/sina-33/agentos/services/api/internal/config"
+	"github.com/sina-33/agentos/services/api/internal/eventstream"
 	"github.com/sina-33/agentos/services/api/internal/platform/pg"
+	"github.com/sina-33/agentos/services/api/internal/repo"
 	"github.com/sina-33/agentos/services/api/internal/service"
 	httptransport "github.com/sina-33/agentos/services/api/internal/transport/http"
 )
@@ -21,6 +23,7 @@ type testEnv struct {
 	t      *testing.T
 	server *httptest.Server
 	db     *pg.DB
+	agent  *fakeAgent
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -40,9 +43,21 @@ func newTestEnv(t *testing.T) *testEnv {
 	authSvc := service.NewAuthService(db, tokens, audit)
 	tenancySvc := service.NewTenancyService(db, audit)
 
-	srv := httptest.NewServer(httptransport.NewServer(cfg, log, db, authSvc, tenancySvc).Handler())
+	agent := newFakeAgent()
+	missionSvc := service.NewMissionService(db, agent, audit)
+	// Polling rather than Redis: the stream's correctness must not depend on a
+	// cache being present, and this exercises the degraded path too.
+	streams := eventstream.NewReader(
+		repo.NewEventRepo(db.Pool()),
+		&eventstream.PollingNotifier{Interval: 50 * time.Millisecond},
+		log,
+	)
+	streams.MaxIdle = 100 * time.Millisecond
+
+	handler := httptransport.NewServer(cfg, log, db, authSvc, tenancySvc, missionSvc, streams).Handler()
+	srv := httptest.NewServer(handler)
 	t.Cleanup(srv.Close)
-	return &testEnv{t: t, server: srv, db: db}
+	return &testEnv{t: t, server: srv, db: db, agent: agent}
 }
 
 type apiResponse struct {

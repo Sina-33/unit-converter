@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentos.dev/contracts/v1/mission_run_request.json",
+  "title": "MissionRunRequest",
+  "description": "Go control plane asks the agent runtime to execute a mission. The runtime trusts the tenant scope and policy in this payload because only the control plane can sign the request; it never re-derives them from user input.",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "mission_id",
+    "organization_id",
+    "workspace_id",
+    "thread_id",
+    "objective",
+    "policy"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "integer", "const": 1},
+    "mission_id": {"type": "string", "format": "uuid"},
+    "organization_id": {"type": "string", "format": "uuid"},
+    "workspace_id": {"type": "string", "format": "uuid"},
+    "thread_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200,
+      "description": "LangGraph thread id. Stable for the life of the mission; resuming uses the same value."
+    },
+    "objective": {"type": "string", "minLength": 1, "maxLength": 20000},
+    "policy": {
+      "type": "object",
+      "required": ["allow_external_research", "require_approval_for_external"],
+      "additionalProperties": false,
+      "properties": {
+        "allow_external_research": {"type": "boolean"},
+        "require_approval_for_external": {"type": "boolean"},
+        "max_retrieval_rounds": {"type": "integer", "minimum": 1, "maximum": 50},
+        "document_ids": {
+          "type": "array",
+          "items": {"type": "string", "format": "uuid"},
+          "maxItems": 500,
+          "description": "Restricts retrieval to these documents. Empty means the whole workspace."
+        },
+        "granted_tools": {
+          "type": "array",
+          "items": {"type": "string", "maxLength": 200},
+          "maxItems": 100,
+          "description": "Permission keys the mission may use. Resolved server-side from workspace settings and the request; an agent cannot widen this."
+        }
+      }
+    }
+  }
+}

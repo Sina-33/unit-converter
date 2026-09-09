@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentos.dev/contracts/v1/mission_state_response.json",
+  "title": "MissionStateResponse",
+  "description": "The runtime's view of a mission, read back from the LangGraph checkpoint.",
+  "type": "object",
+  "required": ["contract_version", "mission_id", "status"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "integer", "const": 1},
+    "mission_id": {"type": "string", "format": "uuid"},
+    "status": {
+      "enum": ["queued", "running", "awaiting_approval", "completed", "failed", "cancelled"]
+    },
+    "status_detail": {"type": ["string", "null"], "maxLength": 2000},
+    "last_seq": {"type": "integer", "minimum": 0},
+    "output": {"type": ["string", "null"], "description": "Final answer, when the mission has produced one."},
+    "pending_approval": {
+      "type": ["object", "null"],
+      "required": ["interrupt_id", "kind", "prompt"],
+      "additionalProperties": false,
+      "properties": {
+        "interrupt_id": {"type": "string", "maxLength": 200},
+        "kind": {"type": "string", "maxLength": 100},
+        "prompt": {"type": "string", "maxLength": 4000},
+        "tool_name": {"type": ["string", "null"], "maxLength": 200},
+        "tool_args": {"type": ["object", "null"]}
+      }
+    }
+  }
+}

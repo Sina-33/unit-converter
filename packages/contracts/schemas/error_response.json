@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentos.dev/contracts/v1/error_response.json",
+  "title": "ErrorResponse",
+  "description": "A structured failure from the agent runtime. The message is safe to surface to a user; causes stay in the runtime's logs.",
+  "type": "object",
+  "required": ["contract_version", "error"],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {"type": "integer", "const": 1},
+    "error": {
+      "type": "object",
+      "required": ["code", "message"],
+      "additionalProperties": false,
+      "properties": {
+        "code": {"type": "string", "maxLength": 100},
+        "message": {"type": "string", "maxLength": 2000},
+        "retryable": {"type": "boolean"},
+        "request_id": {"type": "string", "maxLength": 64}
+      }
+    }
+  }
+}

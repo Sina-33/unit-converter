@@ -10,6 +10,7 @@ import (
 
 	"github.com/sina-33/agentos/services/api/internal/config"
 	"github.com/sina-33/agentos/services/api/internal/domain"
+	"github.com/sina-33/agentos/services/api/internal/eventstream"
 	"github.com/sina-33/agentos/services/api/internal/platform/pg"
 	"github.com/sina-33/agentos/services/api/internal/service"
 )
@@ -17,15 +18,33 @@ import (
 // Server wires services into an HTTP router. It holds no state of its own
 // beyond its dependencies, so it is safe for concurrent use.
 type Server struct {
-	cfg     config.Config
-	log     *slog.Logger
-	db      *pg.DB
-	auth    *service.AuthService
-	tenancy *service.TenancyService
+	cfg      config.Config
+	log      *slog.Logger
+	db       *pg.DB
+	auth     *service.AuthService
+	tenancy  *service.TenancyService
+	missions *service.MissionService
+	streams  *eventstream.Reader
 }
 
-func NewServer(cfg config.Config, log *slog.Logger, db *pg.DB, auth *service.AuthService, tenancy *service.TenancyService) *Server {
-	return &Server{cfg: cfg, log: log, db: db, auth: auth, tenancy: tenancy}
+func NewServer(
+	cfg config.Config,
+	log *slog.Logger,
+	db *pg.DB,
+	auth *service.AuthService,
+	tenancy *service.TenancyService,
+	missions *service.MissionService,
+	streams *eventstream.Reader,
+) *Server {
+	return &Server{
+		cfg:      cfg,
+		log:      log,
+		db:       db,
+		auth:     auth,
+		tenancy:  tenancy,
+		missions: missions,
+		streams:  streams,
+	}
 }
 
 const maxJSONBody = 1 << 20 // 1 MiB
@@ -74,7 +93,25 @@ func (s *Server) Handler() http.Handler {
 
 			r.With(s.requirePermission(domain.PermAuditRead)).
 				Get("/audit-log", s.handleListAuditLog)
+
+			r.Route("/missions", func(r chi.Router) {
+				r.Post("/", s.handleCreateMission)
+				r.Get("/", s.handleListMissions)
+				r.Get("/{missionID}", s.handleGetMission)
+				r.Post("/{missionID}/cancel", s.handleCancelMission)
+				r.Post("/{missionID}/approval", s.handleDecideApproval)
+				r.Get("/{missionID}/events", s.handleListEvents)
+			})
 		})
+	})
+
+	// Live event streams sit outside the request timeout: a long-lived SSE
+	// connection is not a stuck request. Authentication and workspace
+	// authorization still apply.
+	r.Route("/api/v1/stream", func(r chi.Router) {
+		r.Use(s.authenticate)
+		r.Use(s.requireWorkspace)
+		r.Get("/missions/{missionID}/events", s.handleStreamEvents)
 	})
 
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {

@@ -4,24 +4,25 @@ import (
 	"context"
 
 	"github.com/sina-33/agentos/services/api/internal/domain"
+	"github.com/sina-33/agentos/services/api/internal/platform/reqid"
 )
 
 type ctxKey int
 
 const (
-	ctxKeyRequestID ctxKey = iota
-	ctxKeyUser
+	ctxKeyUser ctxKey = iota
 	ctxKeyWorkspace
 	ctxKeyRole
 )
 
+// WithRequestID and RequestIDFromContext delegate to the reqid package, which
+// both the transport and the outbound agent client depend on.
 func WithRequestID(ctx context.Context, id string) context.Context {
-	return context.WithValue(ctx, ctxKeyRequestID, id)
+	return reqid.With(ctx, id)
 }
 
 func RequestIDFromContext(ctx context.Context) string {
-	id, _ := ctx.Value(ctxKeyRequestID).(string)
-	return id
+	return reqid.From(ctx)
 }
 
 func WithUser(ctx context.Context, u *domain.User) context.Context {

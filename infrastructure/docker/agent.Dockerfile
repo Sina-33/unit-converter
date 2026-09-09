@@ -55,7 +55,6 @@ RUN apt-get update \
 
 COPY --from=build /opt/venv /opt/venv
 COPY services/agent/agentos_agent /app/agentos_agent
-COPY services/agent/evaluation /app/evaluation
 COPY migrations /app/migrations
 
 WORKDIR /app

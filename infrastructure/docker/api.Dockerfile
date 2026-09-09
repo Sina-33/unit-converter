@@ -28,10 +28,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build \
       -o /out/agentos-api ./cmd/api \
  && CGO_ENABLED=0 GOOS=linux go build \
       -trimpath -ldflags="-s -w" \
-      -o /out/agentos-migrate ./cmd/migrate \
- && CGO_ENABLED=0 GOOS=linux go build \
-      -trimpath -ldflags="-s -w" \
-      -o /out/agentos-seed ./cmd/seed
+      -o /out/agentos-migrate ./cmd/migrate
 
 # ---------------------------------------------------------------- runtime
 FROM gcr.io/distroless/static-debian12:nonroot AS runtime
@@ -40,12 +37,9 @@ FROM gcr.io/distroless/static-debian12:nonroot AS runtime
 # reach an HTTPS object store or model provider.
 COPY --from=build /out/agentos-api /usr/local/bin/agentos-api
 COPY --from=build /out/agentos-migrate /usr/local/bin/agentos-migrate
-COPY --from=build /out/agentos-seed /usr/local/bin/agentos-seed
 COPY migrations /app/migrations
-COPY data /app/data
 
 ENV AGENTOS_MIGRATIONS_DIR=/app/migrations \
-    AGENTOS_SEED_DIR=/app/data/northstar \
     AGENTOS_HTTP_ADDR=:8080
 
 USER nonroot:nonroot

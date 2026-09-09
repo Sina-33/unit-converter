@@ -77,6 +77,33 @@ pgvector 0.6:
   key falls back to local hashing embeddings that are honestly labelled as
   lexical-only and not production representative.
 
+**Deep Agents runtime** (`services/agent/agentos_agent/agents/`):
+
+- The official LangChain Deep Agents runtime — `deepagents==0.7.13` on
+  `langgraph==1.2.11` — instantiated in `agents/supervisor.py` via
+  `create_deep_agent`. See
+  [docs/deep-agent-rag-implementation.md](docs/deep-agent-rag-implementation.md)
+  for a file-by-file verification guide.
+- A supervisor plus five specialists (knowledge, research, analysis,
+  verification, report), each with its own prompt and a narrowed tool set.
+  Capability separation is structural: the knowledge agent has no web tool and
+  the research agent cannot read internal documents, so neither can blur
+  internal and external provenance even if a prompt fails.
+- Retrieval is agent-controlled: the agent chooses queries, reads the
+  sufficiency signal from the tool result and searches again. The round cap is
+  enforced in code, not asked for in a prompt.
+- Tool registry with per-tool permission, timeout, audit and network metadata,
+  applied by a wrapper so a new tool cannot forget them. MCP servers are
+  discovered at runtime and registered through that same registry; an
+  unreachable server degrades rather than failing the mission.
+- Durable execution on the LangGraph Postgres checkpointer, with
+  human-in-the-loop approval that pauses before an external call and resumes
+  from the checkpoint — the same mechanism that survives a service restart.
+- Prompt-injection defence is structural first: a frozen `MissionContext`,
+  permissions from the control plane, SQL-level document scoping. Prompt framing
+  reinforces it in all six prompts. Injected content is surfaced as a finding
+  rather than stripped.
+
 **Go control plane** (`services/api/`):
 
 - Typed domain errors mapped to HTTP status without leaking causes to clients.
@@ -126,9 +153,12 @@ tests still run. OCR tests skip when tesseract is not installed.
 
 ## Roadmap
 
-Not yet implemented, in build order: the
-official Deep Agents supervisor and specialist sub-agents, the tool registry
-and MCP integration, agent-controlled iterative retrieval, the verification
-agent, LangGraph checkpointing and human-in-the-loop, the SSE event pipeline,
-report and artifact generation, the React product interface with i18n and
-themes, the evaluation harness, and Docker deployment.
+Not yet implemented, in build order: the mission API in Go and its
+service-to-service contract with the agent runtime, the SSE event pipeline,
+report and artifact generation, object storage, the React product interface with
+i18n and themes, the evaluation harness, demo data, and Docker deployment.
+
+Known gap worth naming: the test suite runs with local hashing embeddings, so
+retrieval *quality* under a real embedding model is untested. Every code path is
+exercised, but judging whether retrieval surfaces the right passage for a
+paraphrased question needs a real provider and the evaluation harness.

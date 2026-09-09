@@ -104,6 +104,34 @@ pgvector 0.6:
   reinforces it in all six prompts. Injected content is surfaced as a finding
   rather than stripped.
 
+**Mission API and event pipeline** (`services/api/`, `services/agent/`,
+`packages/contracts/`):
+
+- The wire format between the two services lives in `packages/contracts` as
+  versioned JSON Schema. Both sides validate against the same files in their
+  own test suites, so drift fails CI instead of production.
+- Internal calls are HMAC-signed over timestamp, request id and exact body.
+  Tampering invalidates the signature and stale timestamps are refused, so a
+  captured request cannot be replayed. The runtime is never publicly exposed.
+- The execution policy the runtime receives is derived server-side from
+  workspace settings and the caller's role. A request can narrow it but never
+  widen it — a test asserts that a mission cannot grant itself external
+  research the workspace forbids.
+- Mission lifecycle: create (idempotent under retry), list (keyset paginated),
+  get, cancel and approve. Cancellation intent is persisted before dispatch, so
+  a runtime restart still honours it, and a mission is never reported cancelled
+  while it is still running.
+- Events: the runtime appends them to PostgreSQL and republishes to Redis. The
+  SSE gateway replays history from PostgreSQL, then follows Redis — but
+  re-reads by sequence number on every notification rather than trusting the
+  message body. Pub/sub guarantees no ordering, no delivery and no
+  de-duplication, so this keeps the stream gap-free, and a Redis outage
+  degrades to polling instead of going silent.
+- `Last-Event-ID` resume is exact: the SSE id is the mission's own event
+  sequence, so a browser refresh mid-mission replays precisely what it missed.
+- Every event corresponds to something the graph actually did. No synthetic
+  progress, and no payload carries model reasoning — only operational state.
+
 **Go control plane** (`services/api/`):
 
 - Typed domain errors mapped to HTTP status without leaking causes to clients.
@@ -153,10 +181,9 @@ tests still run. OCR tests skip when tesseract is not installed.
 
 ## Roadmap
 
-Not yet implemented, in build order: the mission API in Go and its
-service-to-service contract with the agent runtime, the SSE event pipeline,
-report and artifact generation, object storage, the React product interface with
-i18n and themes, the evaluation harness, demo data, and Docker deployment.
+Not yet implemented, in build order: document upload endpoints and object
+storage, report and artifact generation, the React product interface with i18n
+and themes, the evaluation harness, demo data, and Docker deployment.
 
 Known gap worth naming: the test suite runs with local hashing embeddings, so
 retrieval *quality* under a real embedding model is untested. Every code path is
